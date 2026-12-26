@@ -34,6 +34,10 @@ var (
 		Name: "aton_processor_retries_total",
 		Help: "Failed attempts that were retried, by operation.",
 	}, []string{"operation"})
+	consumerLag = promauto.NewGauge(prometheus.GaugeOpts{
+		Name: "aton_processor_consumer_lag",
+		Help: "Records of the consumer group not committed yet, over all partitions.",
+	})
 	writeDuration = promauto.NewHistogram(prometheus.HistogramOpts{
 		Name:    "aton_processor_batch_write_seconds",
 		Help:    "Duration of each successful batch write.",

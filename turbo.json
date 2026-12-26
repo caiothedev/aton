@@ -1,6 +1,10 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalDependencies": ["packages/contracts/**", "scripts/tool.mjs"],
+  "globalDependencies": [
+    "packages/contracts/**",
+    "scripts/**",
+    ".claude/hooks/**"
+  ],
   "tasks": {
     "lint": {},
     "typecheck": {},

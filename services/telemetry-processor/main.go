@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/twmb/franz-go/pkg/kadm"
 	"github.com/twmb/franz-go/pkg/kgo"
 
 	"github.com/caiothedev/aton/packages/contracts"
@@ -21,7 +22,11 @@ import (
 	"github.com/caiothedev/aton/services/internal/telemetry"
 )
 
-const maxBatch = 500
+const (
+	consumerGroup = "telemetry-processor"
+	maxBatch      = 500
+	lagInterval   = 2 * time.Second
+)
 
 func main() {
 	log, err := platform.NewLogger("telemetry-processor")
@@ -58,7 +63,7 @@ func run(log *slog.Logger) error {
 	stream, err := kgo.NewClient(
 		kgo.SeedBrokers(strings.Split(brokers, ",")...),
 		kgo.ClientID("telemetry-processor"),
-		kgo.ConsumerGroup("telemetry-processor"),
+		kgo.ConsumerGroup(consumerGroup),
 		kgo.ConsumeTopics(telemetry.TopicValidated),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
 		// A killed process keeps its partitions until its session expires, so
@@ -79,6 +84,8 @@ func run(log *slog.Logger) error {
 	if err := platform.Serve(ctx, platform.Env("HTTP_ADDR", ":8080"), log, ready); err != nil {
 		return err
 	}
+
+	go watchLag(ctx, kadm.NewClient(stream), log)
 
 	p := &processor{
 		schema: schema,
@@ -116,5 +123,31 @@ func run(log *slog.Logger) error {
 			log.Warn("offset commit failed", "error", err)
 		}
 		cancel()
+	}
+}
+
+// watchLag asks the broker for the group lag. It runs apart from the consumer
+// loop so that the metric keeps moving while a write is being retried.
+func watchLag(ctx context.Context, admin *kadm.Client, log *slog.Logger) {
+	ticker := time.NewTicker(lagInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		requestCtx, cancel := context.WithTimeout(ctx, lagInterval)
+		groups, err := admin.Lag(requestCtx, consumerGroup)
+		cancel()
+		if err == nil {
+			group := groups[consumerGroup]
+			if err = group.Error(); err == nil {
+				consumerLag.Set(float64(group.Lag.Total()))
+			}
+		}
+		if err != nil && ctx.Err() == nil {
+			log.Warn("consumer lag unavailable", "error", err)
+		}
 	}
 }

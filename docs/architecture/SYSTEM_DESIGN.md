@@ -6,7 +6,7 @@ Descreve o que está implementado. A arquitetura-alvo está na seção 5 do
 ## Fluxo de uma leitura
 
 1. O simulador publica em `aton/v1/{organization}/{site}/{asset}/telemetry`, QoS 1.
-2. O EMQX autentica, aplica a ACL e entrega à ingestão.
+2. O EMQX autentica o equipamento, só aceita o tópico dele e entrega à ingestão.
 3. A ingestão valida o contrato e o relógio, acrescenta `ingested_at` e a
    identidade extraída do tópico, e publica em `telemetry.validated`. Mensagens
    inválidas vão para `telemetry.rejected` com o motivo.
@@ -59,13 +59,15 @@ quebrado, e cada dia distinto criaria um chunk no banco.
 - **Reiniciar o EMQX perde o que está na memória dele**, inclusive mensagens já
   confirmadas ao dispositivo. O mesmo ocorre se a fila de 100.000 encher ou se a
   ingestão ficar mais de 2 horas fora.
-- Os dispositivos simulados compartilham uma credencial. Ela só publica
-  telemetria, mas pode publicar por qualquer equipamento. Credenciais individuais
-  são da Fase 3.
+- Os cadastros de equipamentos vivem no container do EMQX e no arquivo local;
+  recriar o container exige cadastrar de novo.
+- Não há limite de publicação por equipamento.
 - MQTT, Kafka e PostgreSQL sem TLS. As portas ficam restritas a `127.0.0.1`.
 - Redpanda com um nó e replicação 1: não tolera a perda do disco.
 - Uma única instância de ingestão. O processador escala até o número de partições.
 - Mesmo `event_id` com outro `occurred_at` conta como leitura diferente, porque a
   hypertable exige a coluna de tempo na chave.
 - Sem tracing, Prometheus ou Grafana; os serviços já expõem `/metrics`.
-- Nenhum teste de carga foi feito. As metas do planejamento não foram medidas.
+- Medido só até 1.000 mensagens/s, em execuções curtas; veja os
+  [resultados](../benchmarks/2026-12-26-ingestion.md). As metas do planejamento
+  continuam sem validação.

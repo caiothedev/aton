@@ -1,7 +1,5 @@
 # ATON
 
-by caiothedev
-
 Plataforma distribuída de energia: recebe telemetria de instalações com geração
 solar, bateria, consumo e rede, valida, processa e guarda o histórico. Os dados vêm de um
 simulador; **não use este projeto para controlar equipamentos reais**.
@@ -62,6 +60,9 @@ as séries. `--speed 1` roda em tempo real; `--speed 60` simula uma hora por min
 | `npm run test:integration` | Testa o fluxo real em uma pilha isolada, com falhas   |
 | `npm run format`           | Formata TypeScript, JavaScript, JSON, YAML e Markdown |
 | `npm run infra:up`         | Sobe só o TimescaleDB, o Redpanda e o EMQX            |
+| `npm run devices`          | Cadastra, troca ou revoga credenciais de equipamentos |
+| `npm run dlq:replay`       | Mostra a DLQ; com `-- -apply`, reenvia o que é válido |
+| `npm run test:load`        | Mede o pipeline sob carga em uma pilha isolada        |
 
 ## Operação
 
@@ -85,4 +86,9 @@ docker compose exec redpanda rpk group describe telemetry-processor
 - [Arquitetura, garantias e limitações](docs/architecture/SYSTEM_DESIGN.md)
 - [Contratos de eventos](docs/architecture/EVENT_CONTRACTS.md)
 - [Simulação: modelos, hipóteses e cenários](docs/domain/SIMULATION.md)
+- [Operação](docs/operations/RUNBOOK.md)
+- [Medição de carga](docs/benchmarks/2026-12-26-ingestion.md)
 - [Decisões (ADRs)](docs/decisions/)
+
+by caiothedev<br />
+#aton #energy #developer

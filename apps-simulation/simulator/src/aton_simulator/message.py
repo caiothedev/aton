@@ -14,5 +14,10 @@ class Message:
     """When the message leaves the device, in simulated time."""
     body: dict[str, Any]
 
+    @property
+    def device(self) -> str:
+        """Identity of the sender, organization/site/asset, also its MQTT username."""
+        return "/".join(self.topic.split("/")[2:5])
+
     def encode(self) -> bytes:
         return json.dumps(self.body, separators=(",", ":")).encode()

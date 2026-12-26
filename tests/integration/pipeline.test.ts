@@ -1,36 +1,25 @@
 import { execFile } from "node:child_process"
 import { randomUUID } from "node:crypto"
+import { once } from "node:events"
 import { setTimeout as sleep } from "node:timers/promises"
-import { fileURLToPath } from "node:url"
 import { inspect, promisify } from "node:util"
 import mqtt, { type MqttClient } from "mqtt"
 import pg from "pg"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
+import { DeviceRegistry } from "../../scripts/lib/devices.mjs"
+import { runOnce, simulate } from "../../scripts/lib/simulate.mjs"
+import { currentStack } from "../../scripts/lib/stack.mjs"
 
 const run = promisify(execFile)
-const root = fileURLToPath(new URL("../..", import.meta.url))
-
-function env(name: string): string {
-    const value = process.env[name]
-    if (!value)
-        throw new Error(
-            `${name} não definida; use npm run test:integration na raiz`,
-        )
-    return value
-}
+const { read: env, target, registryOptions, database } = currentStack()
+const registry = new DeviceRegistry(registryOptions)
 
 async function compose(...args: string[]): Promise<string> {
-    const base = [
-        "compose",
-        "-p",
-        "aton-test",
-        "--env-file",
-        env("ATON_TEST_ENV_FILE"),
-    ]
-    const { stdout } = await run("docker", [...base, ...args], {
-        cwd: root,
-        maxBuffer: 64 * 1024 * 1024,
-    })
+    const { stdout } = await run(
+        "docker",
+        ["compose", ...target.compose, ...args],
+        { cwd: target.cwd, env: target.env, maxBuffer: 64 * 1024 * 1024 },
+    )
     return stdout
 }
 
@@ -87,14 +76,17 @@ function reading(overrides: Partial<DeviceMessage> = {}): DeviceMessage {
 }
 
 const newOrganization = () => `org_${randomUUID().slice(0, 8)}`
-const topicOf = (
+const deviceOf = (
     organization: string,
     asset = "battery_001",
     site = "site_001",
-) => `aton/v1/${organization}/${site}/${asset}/telemetry`
+) => `${organization}/${site}/${asset}`
+const topicOf = (device: string) => `aton/v1/${device}/telemetry`
 
-function connect(username: string, password: string): Promise<MqttClient> {
+/** MQTT 5 informa ao cliente quando o broker recusa uma publicação. */
+function connect(username?: string, password?: string): Promise<MqttClient> {
     return mqtt.connectAsync(`mqtt://127.0.0.1:${env("MQTT_PORT")}`, {
+        protocolVersion: 5,
         username,
         password,
         reconnectPeriod: 0,
@@ -102,12 +94,29 @@ function connect(username: string, password: string): Promise<MqttClient> {
 }
 
 let db: pg.Pool
-let device: MqttClient
+const connections = new Map<string, Promise<MqttClient>>()
 
-const publish = (organization: string, message: unknown) =>
-    device.publishAsync(topicOf(organization), JSON.stringify(message), {
+/** Conexão do próprio equipamento, criada e cadastrada no primeiro uso. */
+function connection(device: string): Promise<MqttClient> {
+    let client = connections.get(device)
+    if (!client) {
+        client = registry
+            .provision([device])
+            .then((credentials) => connect(device, credentials[device]))
+        connections.set(device, client)
+    }
+    return client
+}
+
+async function publishAs(device: string, message: unknown): Promise<void> {
+    const client = await connection(device)
+    await client.publishAsync(topicOf(device), JSON.stringify(message), {
         qos: 1,
     })
+}
+
+const publish = (organization: string, message: unknown) =>
+    publishAs(deviceOf(organization), message)
 
 async function storedIds(
     organization: string,
@@ -133,11 +142,7 @@ async function drain(
     site = "site_001",
 ): Promise<void> {
     const marker = reading({ correlation_id: MARKER })
-    await device.publishAsync(
-        topicOf(organization, asset, site),
-        JSON.stringify(marker),
-        { qos: 1 },
-    )
+    await publishAs(deviceOf(organization, asset, site), marker)
     await eventually(
         () =>
             db.query("SELECT 1 FROM battery_readings WHERE event_id = $1", [
@@ -161,20 +166,14 @@ const consume = (topic: string) =>
     )
 
 beforeAll(async () => {
-    db = new pg.Pool({
-        host: "127.0.0.1",
-        port: Number(env("POSTGRES_PORT")),
-        user: "aton",
-        password: env("POSTGRES_ADMIN_PASSWORD"),
-        database: "aton",
-    })
+    db = new pg.Pool(database)
     // Conexões ociosas caem quando o teste reinicia o banco.
     db.on("error", () => {})
-    device = await connect("simulator", env("MQTT_SIMULATOR_PASSWORD"))
 })
 
 afterAll(async () => {
-    await device?.endAsync()
+    for (const client of connections.values())
+        await client.then((c) => c.endAsync()).catch(() => {})
     await db?.end()
 })
 
@@ -288,49 +287,135 @@ describe.concurrent("fluxo", () => {
     })
 })
 
-describe("autorização MQTT", () => {
-    test("credencial inválida ou ausente é recusada", async () => {
-        await expect(connect("simulator", "errada")).rejects.toThrow()
-        await expect(
-            mqtt.connectAsync(`mqtt://127.0.0.1:${env("MQTT_PORT")}`, {
-                reconnectPeriod: 0,
-            }),
-        ).rejects.toThrow()
+describe("identidade dos equipamentos", () => {
+    test("credencial inválida, ausente ou de outro equipamento é recusada", async () => {
+        const [first, second] = [
+            deviceOf(newOrganization()),
+            deviceOf(newOrganization()),
+        ]
+        const credentials = await registry.provision([first, second])
+        await expect(connect(first, "errada")).rejects.toThrow()
+        await expect(connect(first, credentials[second])).rejects.toThrow()
+        await expect(connect()).rejects.toThrow()
     })
 
-    test("o dispositivo não lê a telemetria", async () => {
-        const client = await connect(
-            "simulator",
-            env("MQTT_SIMULATOR_PASSWORD"),
-        )
-        try {
-            await expect(
-                client.subscribeAsync("aton/v1/+/+/+/telemetry"),
-            ).rejects.toThrow()
-            await expect(client.subscribeAsync("#")).rejects.toThrow()
-        } finally {
-            await client.endAsync()
-        }
-    })
-
-    test("a credencial da ingestão não publica", async () => {
-        const client = await connect(
-            "ingestion",
-            env("MQTT_INGESTION_PASSWORD"),
-        )
+    test("um equipamento só publica no próprio tópico", async () => {
         const organization = newOrganization()
-        try {
-            // MQTT 3.1.1 não informa a recusa ao publicador; vale o efeito.
-            await client.publishAsync(
-                topicOf(organization),
-                JSON.stringify(reading()),
-                { qos: 1 },
+        const device = deviceOf(organization)
+        const client = await connection(device)
+        const attempt = (topic: string) =>
+            client.publishAsync(topic, JSON.stringify(reading()), { qos: 1 })
+        await attempt(topicOf(device))
+        for (const topic of [
+            topicOf(deviceOf(newOrganization())),
+            topicOf(deviceOf(organization, "solar_001")),
+            topicOf(deviceOf(organization, "battery_001", "site_002")),
+            `${topicOf(device)}/extra`,
+            "aton/v1/comando",
+        ])
+            await expect(attempt(topic), topic).rejects.toThrow(
+                /not authorized/i,
             )
-        } finally {
+    })
+
+    test("um equipamento não lê a telemetria", async () => {
+        const device = deviceOf(newOrganization())
+        const client = await connection(device)
+        for (const topic of ["aton/v1/+/+/+/telemetry", "#", topicOf(device)])
+            await expect(client.subscribeAsync(topic), topic).rejects.toThrow()
+    })
+
+    test("um equipamento não toma a sessão da ingestão usando o ID dela", async () => {
+        const organization = newOrganization()
+        const device = deviceOf(organization)
+        const credentials = await registry.provision([device])
+        for (const clientId of ["ingestion", "telemetry-ingestion"]) {
+            const client = await mqtt.connectAsync(
+                `mqtt://127.0.0.1:${env("MQTT_PORT")}`,
+                {
+                    clientId,
+                    username: device,
+                    password: credentials[device],
+                    reconnectPeriod: 0,
+                },
+            )
             await client.endAsync()
         }
+        const logs = await compose(
+            "logs",
+            "--no-log-prefix",
+            "telemetry-ingestion",
+        )
+        expect(logs).not.toContain("mqtt connection lost")
         await drain(organization)
+    })
+
+    test("trocar a senha ou revogar derruba a conexão e invalida a credencial", async () => {
+        const device = deviceOf(newOrganization())
+        const old = (await registry.provision([device]))[device]
+        const before = await connect(device, old)
+        const dropped = once(before, "close")
+        const renewed = await registry.rotate(device)
+        await dropped
+        await expect(connect(device, old)).rejects.toThrow()
+
+        const after = await connect(device, renewed)
+        const revoked = once(after, "close")
+        await registry.revoke(device)
+        await revoked
+        await expect(connect(device, renewed)).rejects.toThrow()
+        await expect(registry.provision([device])).rejects.toThrow(/revogado/)
+    })
+})
+
+describe("replay da DLQ", () => {
+    test("recupera o que hoje é válido, uma vez, e mantém o resto", async () => {
+        const organization = newOrganization()
+        const produce = (value: string) =>
+            compose(
+                ...["exec", "-T", "redpanda", "sh", "-c"],
+                `printf '%s\\n' '${value}' | rpk topic produce dead-letter.telemetry`,
+            )
+        const now = new Date().toISOString()
+        const event = {
+            ...reading(),
+            ingested_at: now,
+            organization_id: organization,
+            site_id: "site_001",
+            asset_id: "battery_001",
+            source: {
+                protocol: "mqtt",
+                topic: topicOf(deviceOf(organization)),
+            },
+        }
+        await produce(JSON.stringify(event))
+        await produce(`lixo-${randomUUID()}`)
+
+        const replay = async (...args: string[]) => {
+            const output = await runOnce(target, "dlq-replay", args)
+            return JSON.parse(output.trim().split("\n").at(-1) ?? "{}")
+        }
+        // Outros testes também deixam registros inválidos na DLQ.
+        const report = await replay()
+        expect(report).toMatchObject({ applied: false, recoverable: 1 })
+        expect(report.still_invalid).toBeGreaterThanOrEqual(1)
         expect(await storedIds(organization)).toEqual([])
+
+        expect(await replay("-apply")).toMatchObject({ recoverable: 1 })
+        await eventually(
+            () => storedIds(organization),
+            (ids) => ids.length === 1,
+        )
+        expect(await replay("-apply")).toMatchObject({
+            recoverable: 0,
+            still_invalid: 0,
+        })
+        // Refazer do início republica, e o banco absorve a duplicata.
+        expect(await replay("-apply", "-from-start")).toMatchObject({
+            recoverable: 1,
+        })
+        await drain(organization)
+        expect(await storedIds(organization)).toEqual([event.event_id])
     })
 })
 
@@ -347,29 +432,10 @@ const TABLES = {
 }
 
 describe.concurrent("simulação de 24 h", () => {
-    const simulate = (
-        scenario: string,
-        organization: string,
-        ...args: string[]
-    ) =>
-        compose(
-            ...[
-                "--profile",
-                "simulation",
-                "run",
-                "--rm",
-                "--no-deps",
-                "-T",
-                "simulator",
-            ],
-            ...[
-                "--scenario",
-                `scenarios/${scenario}.json`,
-                "--organization",
-                organization,
-            ],
-            ...args,
-        )
+    const args = (scenario: string, organization: string) => [
+        ...["--scenario", `scenarios/${scenario}.json`],
+        ...["--organization", organization],
+    ]
 
     async function storedByAsset(organization: string) {
         const entries = Object.entries(TABLES).map(async ([asset, table]) => {
@@ -392,12 +458,10 @@ describe.concurrent("simulação de 24 h", () => {
         async (scenario) => {
             const organization = newOrganization()
             const site = `site_${scenario.replaceAll("-", "_")}`
-            const output = await simulate(
-                scenario,
-                organization,
-                "--output",
-                "stdout",
-            )
+            const output = await runOnce(target, "simulator", [
+                ...args(scenario, organization),
+                ...["--output", "stdout"],
+            ])
             const sent = output
                 .split("\n")
                 .filter(Boolean)
@@ -421,13 +485,13 @@ describe.concurrent("simulação de 24 h", () => {
             )
             const total = Object.values(expected).flat().length
 
-            await simulate(scenario, organization)
+            await simulate(target, registry, args(scenario, organization))
             await eventually(
                 () => storedByAsset(organization),
                 (stored) => Object.values(stored).flat().length >= total,
             )
             // Repetir a simulação é um reenvio: não muda nada no banco.
-            await simulate(scenario, organization)
+            await simulate(target, registry, args(scenario, organization))
             await Promise.all(
                 Object.keys(TABLES).map((asset) =>
                     drain(organization, asset, site),
@@ -487,6 +551,28 @@ describe("recuperação", () => {
             await sleep(1500)
             await compose("start", "telemetry-ingestion")
         }))
+
+    test("com o banco parado, o lag aparece na métrica e depois zera", async () => {
+        const lag = async () => {
+            const response = await fetch(
+                `http://127.0.0.1:${env("PROCESSOR_HTTP_PORT")}/metrics`,
+            )
+            const match = /^aton_processor_consumer_lag (\S+)$/m.exec(
+                await response.text(),
+            )
+            return Number(match?.[1])
+        }
+        const organization = newOrganization()
+        await compose("pause", "timescaledb")
+        try {
+            for (let n = 0; n < 50; n++) await publish(organization, reading())
+            await eventually(lag, (value) => value >= 50)
+        } finally {
+            await compose("unpause", "timescaledb")
+        }
+        await eventually(lag, (value) => value === 0)
+        expect(await storedIds(organization)).toHaveLength(50)
+    })
 
     test("banco reiniciado: o consumer espera e continua", () =>
         publishDuring(async () => {

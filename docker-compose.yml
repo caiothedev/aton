@@ -121,13 +121,24 @@ services:
       migrate: { condition: service_completed_successfully }
       create-topics: { condition: service_completed_successfully }
 
+  dlq-replay:
+    <<: *service
+    restart: "no"
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args: { SERVICE: dlq-replay }
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+    depends_on:
+      create-topics: { condition: service_completed_successfully }
+
   simulator:
     profiles: [simulation]
     build: apps-simulation/simulator
     environment:
       MQTT_HOST: emqx
-      MQTT_USERNAME: simulator
-      MQTT_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?rode npm run setup}
     depends_on:
       telemetry-ingestion: { condition: service_healthy }
 
@@ -136,7 +147,6 @@ configs:
     content: |
       user_id,password,is_superuser
       ingestion,${MQTT_INGESTION_PASSWORD:?rode npm run setup},false
-      simulator,${MQTT_SIMULATOR_PASSWORD:?rode npm run setup},false
 
 volumes:
   timescaledb-data:

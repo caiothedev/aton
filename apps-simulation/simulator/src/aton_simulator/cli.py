@@ -14,7 +14,7 @@ from pathlib import Path
 
 from aton_simulator.config import Scenario, load_scenario
 from aton_simulator.message import Message
-from aton_simulator.publisher import Publisher
+from aton_simulator.publisher import Fleet
 from aton_simulator.simulation import run_id, simulate
 
 log = logging.getLogger("simulator")
@@ -48,6 +48,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="simulated seconds per real second; 1 is real time, 0 (default) is unthrottled",
     )
     parser.add_argument("--output", choices=["mqtt", "stdout"], default="mqtt")
+    parser.add_argument(
+        "--credentials-stdin",
+        action="store_true",
+        help="read a JSON object of MQTT username to password from stdin; required by mqtt output",
+    )
+    parser.add_argument(
+        "--list-devices",
+        action="store_true",
+        help="print the MQTT usernames the scenario needs, as JSON, and exit",
+    )
     return parser
 
 
@@ -80,6 +90,9 @@ def paced(messages: Iterable[Message], speed: float) -> Iterable[Message]:
 
 def run(args: argparse.Namespace) -> int:
     scenario = apply_overrides(load_scenario(args.scenario), args)
+    if args.list_devices:
+        print(json.dumps(scenario.devices))
+        return 0
     messages = paced(simulate(scenario), args.speed)
     count = 0
     if args.output == "stdout":
@@ -89,15 +102,16 @@ def run(args: argparse.Namespace) -> int:
             )
             count += 1
     else:
-        publisher = Publisher(
+        provided = json.load(sys.stdin)
+        fleet = Fleet(
             os.environ.get("MQTT_HOST", "127.0.0.1"),
             int(os.environ.get("MQTT_PORT", "1883")),
-            os.environ["MQTT_USERNAME"],
-            os.environ["MQTT_PASSWORD"],
+            # Missing credentials fail here, before anything is published.
+            {device: provided[device] for device in scenario.devices},
         )
-        with closing(publisher):
+        with closing(fleet):
             for message in messages:
-                publisher.publish(message.topic, message.encode())
+                fleet.publish(message.device, message.topic, message.encode())
                 count += 1
     log.info(
         "simulation finished",
@@ -121,6 +135,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.speed < 0:
         parser.error("--speed must not be negative")
+    if args.output == "mqtt" and not (args.credentials_stdin or args.list_devices):
+        parser.error("mqtt output needs --credentials-stdin; use npm run simulate")
     try:
         return run(args)
     except KeyboardInterrupt:

@@ -46,7 +46,7 @@ def deliver(scenario: Scenario, messages: Iterable[Message]) -> Iterator[Message
 def _apply(
     faults: list[tuple[DeviceFault, random.Random]], message: Message, hour: float
 ) -> list[Message]:
-    asset = message.topic.split("/")[-2]
+    asset = message.device.split("/")[-1]
     copies = 1
     for fault, rng in faults:
         if fault.asset_id not in (None, asset) or not fault.active(hour):

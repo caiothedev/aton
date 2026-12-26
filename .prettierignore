@@ -1,4 +1,5 @@
 .claude
+.devices.json
 .turbo
 package-lock.json
 uv.lock

@@ -421,3 +421,6 @@ body {
 - **Tema escuro:** fora do escopo. Se entrar, terá valores próprios testados, não
   uma inversão automática.
 - **Logo:** até existir um símbolo, use o nome em Inter 600, na cor tinta.
+
+by caiothedev<br />
+#design

@@ -10,7 +10,8 @@ Leia [docs/PLANEJAMENTO.md](docs/PLANEJAMENTO.md) antes de mudar o sistema e
 - Código, eventos e rotas em inglês. Interface e documentação em português.
 - Unidade no nome do campo: `power_kw`, `energy_total_kwh`, `soc_percent`.
 - Potência de bateria: positiva carregando, negativa descarregando.
-- Versões fixas e lockfiles atualizados. Segredos só no `.env`.
+- Versões fixas e lockfiles atualizados. Segredos só no `.env` e
+  no `.devices.json`; o hook `protect-secrets.sh` impede o agente de abri-los.
 
 ## Regras do fluxo de telemetria
 
@@ -25,3 +26,6 @@ Leia [docs/PLANEJAMENTO.md](docs/PLANEJAMENTO.md) antes de mudar o sistema e
 
 Rode `npm run check` e, se mexeu no fluxo, `npm run test:integration`.
 Não publique números de desempenho sem metodologia e medição.
+
+by caiothedev<br />
+#agents

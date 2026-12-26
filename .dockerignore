@@ -1,5 +1,6 @@
 .git
 .env
+.devices.json
 .env.*
 **/node_modules
 **/.venv

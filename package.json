@@ -9,21 +9,24 @@
     "packages/*",
     "services",
     "apps-simulation/*",
-    "tests/integration"
+    "tests/*"
   ],
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "dev:up": "docker compose up -d --build --wait",
     "dev:down": "docker compose down",
     "infra:up": "docker compose up -d --wait timescaledb redpanda emqx",
-    "simulate": "docker compose run --rm --build simulator",
+    "simulate": "node scripts/simulate.mjs",
+    "devices": "node scripts/devices.mjs",
+    "dlq:replay": "docker compose run --rm --build dlq-replay",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "check": "npm run format:check && turbo run lint typecheck test",
-    "test:integration": "node scripts/integration.mjs"
+    "test:integration": "node scripts/integration.mjs",
+    "test:load": "node scripts/load.mjs"
   },
   "devDependencies": {
     "prettier": "3.10.3",

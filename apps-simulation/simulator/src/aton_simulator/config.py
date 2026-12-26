@@ -234,11 +234,20 @@ class Scenario:
         _require(self.start.tzinfo is not None, "start must include a UTC offset")
         _require(self.duration_hours > 0, "duration_hours must be positive")
         _require(self.interval_seconds > 0, "interval_seconds must be positive")
-        assets = [asset.asset_id for asset in (self.solar, self.battery, self.load, self.grid)]
+        assets = self.assets
         _require(len(set(assets)) == len(assets), "asset IDs must be unique within the site")
         for event in self.events:
             if isinstance(event, DeviceFault) and event.asset_id is not None:
                 _require(event.asset_id in assets, f"event names unknown asset {event.asset_id}")
+
+    @property
+    def assets(self) -> list[str]:
+        return [asset.asset_id for asset in (self.solar, self.battery, self.load, self.grid)]
+
+    @property
+    def devices(self) -> list[str]:
+        """MQTT usernames of the site's devices."""
+        return [f"{self.organization_id}/{self.site.id}/{asset}" for asset in self.assets]
 
     @property
     def steps(self) -> int:
