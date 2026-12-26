@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aton.dev/load-reading.v1.schema.json",
+  "title": "Load reading",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["power_kw", "energy_total_kwh"],
+  "properties": {
+    "power_kw": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Active power consumed, in kW. Never negative."
+    },
+    "energy_total_kwh": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000000.0,
+      "description": "Energy consumed since the device counter started, in kWh."
+    }
+  }
+}

@@ -1,0 +1,9 @@
+.claude
+.turbo
+package-lock.json
+uv.lock
+.venv
+DESIGN.md
+docs/PLANEJAMENTO.md
+**/.pytest_cache
+packages/contracts/examples

@@ -1,0 +1,24 @@
+{
+  "extends": "sunny-day.json",
+  "name": "offline-device",
+  "version": 1,
+  "seed": 29,
+  "site": {
+    "id": "site_offline_device"
+  },
+  "events": [
+    {
+      "type": "offline",
+      "start_hour": 8,
+      "end_hour": 10.5,
+      "asset_id": "battery_001"
+    },
+    {
+      "type": "offline",
+      "start_hour": 0,
+      "end_hour": 24,
+      "asset_id": "load_001",
+      "probability": 0.05
+    }
+  ]
+}

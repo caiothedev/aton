@@ -1,0 +1,134 @@
+"""Command line entry point."""
+
+import argparse
+import dataclasses
+import json
+import logging
+import os
+import sys
+import time
+from collections.abc import Iterable
+from contextlib import closing
+from datetime import UTC, datetime
+from pathlib import Path
+
+from aton_simulator.config import Scenario, load_scenario
+from aton_simulator.message import Message
+from aton_simulator.publisher import Publisher
+from aton_simulator.simulation import run_id, simulate
+
+log = logging.getLogger("simulator")
+
+
+class JsonFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        entry = {
+            "time": datetime.fromtimestamp(record.created, UTC).isoformat(),
+            "level": record.levelname,
+            "msg": record.getMessage(),
+            "service": "simulator",
+            **getattr(record, "fields", {}),
+        }
+        if record.exc_info:
+            entry["error"] = self.formatException(record.exc_info)
+        return json.dumps(entry)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="aton-simulator", description=__doc__)
+    parser.add_argument("--scenario", type=Path, default=Path("scenarios/sunny-day.json"))
+    parser.add_argument("--seed", type=int, help="override the scenario seed")
+    parser.add_argument("--hours", type=float, help="override the simulated duration")
+    parser.add_argument("--start", help='override the start: ISO 8601 with offset, or "now"')
+    parser.add_argument("--organization", help="override the organization ID")
+    parser.add_argument(
+        "--speed",
+        type=float,
+        default=0,
+        help="simulated seconds per real second; 1 is real time, 0 (default) is unthrottled",
+    )
+    parser.add_argument("--output", choices=["mqtt", "stdout"], default="mqtt")
+    return parser
+
+
+def apply_overrides(scenario: Scenario, args: argparse.Namespace) -> Scenario:
+    changes: dict[str, object] = {}
+    if args.seed is not None:
+        changes["seed"] = args.seed
+    if args.hours is not None:
+        changes["duration_hours"] = args.hours
+    if args.organization is not None:
+        changes["organization_id"] = args.organization
+    if args.start == "now":
+        changes["start"] = datetime.now(UTC).replace(microsecond=0)
+    elif args.start is not None:
+        changes["start"] = datetime.fromisoformat(args.start)
+    return dataclasses.replace(scenario, **changes)  # type: ignore[arg-type]
+
+
+def paced(messages: Iterable[Message], speed: float) -> Iterable[Message]:
+    """Delay each message so simulated time advances `speed` times real time."""
+    first: datetime | None = None
+    began = time.monotonic()
+    for message in messages:
+        first = first or message.send_at
+        if speed > 0:
+            due = (message.send_at - first).total_seconds() / speed
+            time.sleep(max(0.0, due - (time.monotonic() - began)))
+        yield message
+
+
+def run(args: argparse.Namespace) -> int:
+    scenario = apply_overrides(load_scenario(args.scenario), args)
+    messages = paced(simulate(scenario), args.speed)
+    count = 0
+    if args.output == "stdout":
+        for message in messages:
+            print(
+                json.dumps({"topic": message.topic, "message": message.body}), flush=args.speed > 0
+            )
+            count += 1
+    else:
+        publisher = Publisher(
+            os.environ.get("MQTT_HOST", "127.0.0.1"),
+            int(os.environ.get("MQTT_PORT", "1883")),
+            os.environ["MQTT_USERNAME"],
+            os.environ["MQTT_PASSWORD"],
+        )
+        with closing(publisher):
+            for message in messages:
+                publisher.publish(message.topic, message.encode())
+                count += 1
+    log.info(
+        "simulation finished",
+        extra={
+            "fields": {
+                "scenario": scenario.name,
+                "seed": scenario.seed,
+                "correlation_id": str(run_id(scenario)),
+                "messages": count,
+            }
+        },
+    )
+    return 0
+
+
+def main() -> int:
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(JsonFormatter())
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
+    parser = build_parser()
+    args = parser.parse_args()
+    if args.speed < 0:
+        parser.error("--speed must not be negative")
+    try:
+        return run(args)
+    except KeyboardInterrupt:
+        return 130
+    except Exception:
+        log.exception("simulation failed")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

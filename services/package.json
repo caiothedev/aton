@@ -1,0 +1,9 @@
+{
+  "name": "@aton/services",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "lint": "node ../scripts/tool.mjs gofmt -l . && node ../scripts/tool.mjs go vet ./...",
+    "test": "node ../scripts/tool.mjs go test -race ./..."
+  }
+}

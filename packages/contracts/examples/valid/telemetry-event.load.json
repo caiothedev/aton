@@ -1,0 +1,20 @@
+{
+  "event_id": "0194a8f1-0000-7000-8000-000000000011",
+  "event_type": "telemetry.load.reading",
+  "schema_version": 1,
+  "occurred_at": "2026-12-26T14:00:00Z",
+  "sequence": 18291,
+  "correlation_id": "run-001",
+  "payload": {
+    "power_kw": 1.84,
+    "energy_total_kwh": 21.9
+  },
+  "ingested_at": "2026-12-26T14:00:01Z",
+  "organization_id": "org_001",
+  "site_id": "site_001",
+  "asset_id": "load_001",
+  "source": {
+    "protocol": "mqtt",
+    "topic": "aton/v1/org_001/site_001/load_001/telemetry"
+  }
+}

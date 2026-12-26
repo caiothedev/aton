@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aton.dev/grid-reading.v1.schema.json",
+  "title": "Grid connection reading",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "power_kw",
+    "energy_imported_total_kwh",
+    "energy_exported_total_kwh",
+    "voltage_v",
+    "frequency_hz"
+  ],
+  "properties": {
+    "power_kw": {
+      "type": "number",
+      "minimum": -100000,
+      "maximum": 100000,
+      "description": "Active power at the connection, in kW. Positive while importing, negative while exporting."
+    },
+    "energy_imported_total_kwh": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000000.0,
+      "description": "Energy imported since the device counter started, in kWh."
+    },
+    "energy_exported_total_kwh": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000000.0,
+      "description": "Energy exported since the device counter started, in kWh."
+    },
+    "voltage_v": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000,
+      "description": "Grid voltage, in V. Zero during an outage."
+    },
+    "frequency_hz": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Grid frequency, in Hz. Zero during an outage."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "event_id": "0194a8f1-0000-7000-8000-000000000001",
+  "event_type": "telemetry.load.reading",
+  "schema_version": 1,
+  "occurred_at": "2026-12-26T14:00:00Z",
+  "sequence": 18291,
+  "correlation_id": "run-001",
+  "payload": {
+    "power_kw": -1,
+    "energy_total_kwh": 21.9
+  }
+}

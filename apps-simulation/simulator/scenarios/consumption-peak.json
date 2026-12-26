@@ -1,0 +1,17 @@
+{
+  "extends": "sunny-day.json",
+  "name": "consumption-peak",
+  "version": 1,
+  "seed": 13,
+  "site": {
+    "id": "site_consumption_peak"
+  },
+  "events": [
+    {
+      "type": "load_peak",
+      "start_hour": 18,
+      "end_hour": 20.5,
+      "extra_kw": 6
+    }
+  ]
+}

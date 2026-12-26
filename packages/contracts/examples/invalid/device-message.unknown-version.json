@@ -1,0 +1,16 @@
+{
+  "event_id": "0194a8f1-0000-7000-8000-000000000001",
+  "event_type": "telemetry.battery.reading",
+  "schema_version": 2,
+  "occurred_at": "2026-12-26T14:00:00Z",
+  "sequence": 18291,
+  "correlation_id": "run-001",
+  "payload": {
+    "soc_percent": 78.5,
+    "soh_percent": 97.2,
+    "voltage_v": 51.2,
+    "current_a": 12.4,
+    "temperature_c": 29.8,
+    "power_kw": 0.635
+  }
+}

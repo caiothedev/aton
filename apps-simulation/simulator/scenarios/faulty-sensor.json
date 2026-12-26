@@ -1,0 +1,28 @@
+{
+  "extends": "sunny-day.json",
+  "name": "faulty-sensor",
+  "version": 1,
+  "seed": 23,
+  "site": {
+    "id": "site_faulty_sensor"
+  },
+  "events": [
+    {
+      "type": "invalid_reading",
+      "start_hour": 9,
+      "end_hour": 11,
+      "asset_id": "battery_001",
+      "field": "soc_percent",
+      "value": 178.5
+    },
+    {
+      "type": "invalid_reading",
+      "start_hour": 13,
+      "end_hour": 16,
+      "asset_id": "solar_001",
+      "field": "power_kw",
+      "value": -1,
+      "probability": 0.3
+    }
+  ]
+}

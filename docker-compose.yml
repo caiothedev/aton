@@ -1,0 +1,143 @@
+# Ambiente local. Todas as portas são publicadas somente em 127.0.0.1.
+name: aton
+
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  stop_grace_period: 20s
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:2.32.3-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aton
+      POSTGRES_DB: aton
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?rode npm run setup}
+      POSTGRES_PROCESSOR_PASSWORD: ${POSTGRES_PROCESSOR_PASSWORD:?rode npm run setup}
+    ports: ["127.0.0.1:${POSTGRES_PORT:-55432}:5432"]
+    volumes:
+      - timescaledb-data:/var/lib/postgresql/data
+      - ./infrastructure/databases/init/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    healthcheck:
+      # Por TCP: o servidor temporário da inicialização só atende no socket.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, aton, -d, aton]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    image: migrate/migrate:v4.20.1
+    command:
+      - -path=/migrations
+      - -database=postgres://aton:${POSTGRES_ADMIN_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=disable
+      - up
+    volumes: ["./infrastructure/databases/migrations:/migrations:ro"]
+    depends_on:
+      timescaledb: { condition: service_healthy }
+
+  redpanda:
+    image: redpandadata/redpanda:v26.3.2
+    restart: unless-stopped
+    command:
+      - redpanda
+      - start
+      - --smp=1
+      - --memory=1G
+      - --overprovisioned
+      - --node-id=0
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://127.0.0.1:${REDPANDA_PORT:-19092}
+    ports: ["127.0.0.1:${REDPANDA_PORT:-19092}:19092"]
+    volumes: ["redpanda-data:/var/lib/redpanda/data"]
+    healthcheck:
+      test: [CMD-SHELL, 'rpk cluster health | grep -Eq "Healthy:.+true"']
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  create-topics:
+    image: redpandadata/redpanda:v26.3.2
+    entrypoint: [/bin/sh, /create-topics.sh]
+    environment:
+      BROKERS: redpanda:9092
+    volumes:
+      ["./infrastructure/streaming/create-topics.sh:/create-topics.sh:ro"]
+    depends_on:
+      redpanda: { condition: service_healthy }
+
+  emqx:
+    image: emqx/emqx:6.3.4
+    restart: unless-stopped
+    environment:
+      EMQX_NODE__NAME: emqx@127.0.0.1
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DASHBOARD_PASSWORD:?rode npm run setup}
+    configs:
+      - source: mqtt-users
+        target: /opt/emqx/etc/aton-users.csv
+    ports:
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+      - "127.0.0.1:${EMQX_DASHBOARD_PORT:-18083}:18083"
+    volumes:
+      - ./infrastructure/mqtt/base.hocon:/opt/emqx/etc/base.hocon:ro
+      - ./infrastructure/mqtt/acl.conf:/opt/emqx/etc/aton-acl.conf:ro
+    healthcheck:
+      test: [CMD, /opt/emqx/bin/emqx, ctl, status]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  telemetry-ingestion:
+    <<: *service
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args: { SERVICE: telemetry-ingestion }
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      MQTT_URL: tcp://emqx:1883
+      MQTT_USERNAME: ingestion
+      MQTT_PASSWORD: ${MQTT_INGESTION_PASSWORD:?rode npm run setup}
+      KAFKA_BROKERS: redpanda:9092
+    ports: ["127.0.0.1:${INGESTION_HTTP_PORT:-9101}:8080"]
+    depends_on:
+      emqx: { condition: service_healthy }
+      create-topics: { condition: service_completed_successfully }
+
+  telemetry-processor:
+    <<: *service
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args: { SERVICE: telemetry-processor }
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      KAFKA_BROKERS: redpanda:9092
+      DATABASE_URL: postgres://aton_processor:${POSTGRES_PROCESSOR_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=disable
+    ports: ["127.0.0.1:${PROCESSOR_HTTP_PORT:-9102}:8080"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      create-topics: { condition: service_completed_successfully }
+
+  simulator:
+    profiles: [simulation]
+    build: apps-simulation/simulator
+    environment:
+      MQTT_HOST: emqx
+      MQTT_USERNAME: simulator
+      MQTT_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?rode npm run setup}
+    depends_on:
+      telemetry-ingestion: { condition: service_healthy }
+
+configs:
+  mqtt-users:
+    content: |
+      user_id,password,is_superuser
+      ingestion,${MQTT_INGESTION_PASSWORD:?rode npm run setup},false
+      simulator,${MQTT_SIMULATOR_PASSWORD:?rode npm run setup},false
+
+volumes:
+  timescaledb-data:
+  redpanda-data:

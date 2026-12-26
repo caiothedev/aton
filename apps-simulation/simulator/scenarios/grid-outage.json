@@ -1,0 +1,21 @@
+{
+  "extends": "sunny-day.json",
+  "name": "grid-outage",
+  "version": 1,
+  "seed": 17,
+  "site": {
+    "id": "site_grid_outage"
+  },
+  "events": [
+    {
+      "type": "grid_outage",
+      "start_hour": 10,
+      "end_hour": 13
+    },
+    {
+      "type": "grid_outage",
+      "start_hour": 18.5,
+      "end_hour": 23
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "extends": "sunny-day.json",
+  "name": "cloudy-day",
+  "version": 2,
+  "seed": 7,
+  "site": {
+    "id": "site_cloudy_day"
+  },
+  "weather": {
+    "cloudiness": 0.7,
+    "temperature_max_c": 26
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aton.dev/solar-reading.v1.schema.json",
+  "title": "Solar reading",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "irradiance_w_m2",
+    "ambient_temperature_c",
+    "module_temperature_c",
+    "power_kw",
+    "energy_total_kwh"
+  ],
+  "properties": {
+    "irradiance_w_m2": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2000,
+      "description": "Plane-of-array irradiance, in W/m²."
+    },
+    "ambient_temperature_c": {
+      "type": "number",
+      "minimum": -60,
+      "maximum": 70,
+      "description": "Ambient temperature, in °C."
+    },
+    "module_temperature_c": {
+      "type": "number",
+      "minimum": -60,
+      "maximum": 150,
+      "description": "Module temperature, in °C."
+    },
+    "power_kw": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Active power generated, in kW. Never negative."
+    },
+    "energy_total_kwh": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000000000.0,
+      "description": "Energy generated since the device counter started, in kWh."
+    }
+  }
+}

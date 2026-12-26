@@ -1,0 +1,32 @@
+{
+  "name": "aton",
+  "private": true,
+  "packageManager": "npm@11.6.2",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "services",
+    "apps-simulation/*",
+    "tests/integration"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev:up": "docker compose up -d --build --wait",
+    "dev:down": "docker compose down",
+    "infra:up": "docker compose up -d --wait timescaledb redpanda emqx",
+    "simulate": "docker compose run --rm --build simulator",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check": "npm run format:check && turbo run lint typecheck test",
+    "test:integration": "node scripts/integration.mjs"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3",
+    "turbo": "2.11.17"
+  }
+}

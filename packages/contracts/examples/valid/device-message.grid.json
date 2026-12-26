@@ -1,0 +1,15 @@
+{
+  "event_id": "0194a8f1-0000-7000-8000-000000000010",
+  "event_type": "telemetry.grid.reading",
+  "schema_version": 1,
+  "occurred_at": "2026-12-26T14:00:00Z",
+  "sequence": 18291,
+  "correlation_id": "run-001",
+  "payload": {
+    "power_kw": -1.32,
+    "energy_imported_total_kwh": 8.41,
+    "energy_exported_total_kwh": 3.07,
+    "voltage_v": 219.6,
+    "frequency_hz": 60.01
+  }
+}

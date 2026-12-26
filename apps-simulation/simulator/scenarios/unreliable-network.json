@@ -1,0 +1,24 @@
+{
+  "extends": "sunny-day.json",
+  "name": "unreliable-network",
+  "version": 1,
+  "seed": 31,
+  "site": {
+    "id": "site_unreliable_network"
+  },
+  "events": [
+    {
+      "type": "duplicated",
+      "start_hour": 0,
+      "end_hour": 24,
+      "probability": 0.1
+    },
+    {
+      "type": "delayed",
+      "start_hour": 6,
+      "end_hour": 18,
+      "probability": 0.3,
+      "max_delay_seconds": 1800
+    }
+  ]
+}

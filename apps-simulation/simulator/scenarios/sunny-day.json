@@ -1,0 +1,58 @@
+{
+  "name": "sunny-day",
+  "version": 2,
+  "seed": 42,
+  "start": "2026-01-15T00:00:00-03:00",
+  "duration_hours": 24,
+  "interval_seconds": 60,
+  "organization_id": "org_001",
+  "site": {
+    "id": "site_sunny_day",
+    "timezone": "America/Sao_Paulo",
+    "latitude_deg": -23.55
+  },
+  "weather": {
+    "clear_sky_peak_w_m2": 1000,
+    "cloudiness": 0.1,
+    "temperature_min_c": 20,
+    "temperature_max_c": 31
+  },
+  "solar": {
+    "asset_id": "solar_001",
+    "nominal_power_kw": 6,
+    "inverter_limit_kw": 5,
+    "system_losses": 0.14,
+    "temperature_coefficient_per_c": -0.0035,
+    "noct_c": 45
+  },
+  "battery": {
+    "asset_id": "battery_001",
+    "capacity_kwh": 10,
+    "initial_soc_percent": 40,
+    "min_soc_percent": 10,
+    "max_soc_percent": 95,
+    "soh_percent": 97.2,
+    "max_charge_kw": 3,
+    "max_discharge_kw": 3,
+    "charge_efficiency": 0.95,
+    "discharge_efficiency": 0.95,
+    "nominal_voltage_v": 51.2,
+    "soh_loss_per_cycle_percent": 0.005
+  },
+  "load": {
+    "asset_id": "load_001",
+    "hourly_kw": [
+      0.5, 0.4, 0.4, 0.4, 0.4, 0.6, 1.1, 1.5, 1.2, 1.0, 1.0, 1.2, 1.5, 1.3, 1.1,
+      1.1, 1.3, 1.8, 2.6, 3.0, 2.8, 2.2, 1.4, 0.8
+    ],
+    "variability": 0.15
+  },
+  "grid": {
+    "asset_id": "grid_001",
+    "nominal_voltage_v": 220,
+    "nominal_frequency_hz": 60,
+    "import_limit_kw": 10,
+    "export_limit_kw": 5
+  },
+  "events": []
+}

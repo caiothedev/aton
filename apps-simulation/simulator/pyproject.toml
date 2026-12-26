@@ -1,0 +1,39 @@
+[project]
+name = "aton-simulator"
+version = "0.1.0"
+description = "Deterministic energy site simulator that publishes telemetry over MQTT"
+requires-python = ">=3.12"
+dependencies = ["paho-mqtt==2.2.0", "tzdata"]
+
+[project.scripts]
+aton-simulator = "aton_simulator.cli:main"
+
+[dependency-groups]
+dev = [
+    "jsonschema[format-nongpl]==4.26.0",
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+    "types-jsonschema",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "N", "RUF", "SIM", "UP"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+strict = true
+packages = ["aton_simulator"]
+
+[tool.pytest.ini_options]
+addopts = "-q -p no:cacheprovider"
+testpaths = ["tests"]

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aton.dev/battery-reading.v1.schema.json",
+  "title": "Battery reading",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "soc_percent",
+    "soh_percent",
+    "voltage_v",
+    "current_a",
+    "temperature_c",
+    "power_kw"
+  ],
+  "properties": {
+    "soc_percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "State of charge, in %."
+    },
+    "soh_percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "State of health, in %."
+    },
+    "voltage_v": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2000,
+      "description": "Terminal voltage, in V."
+    },
+    "current_a": {
+      "type": "number",
+      "minimum": -10000,
+      "maximum": 10000,
+      "description": "Current, in A. Positive while charging."
+    },
+    "temperature_c": {
+      "type": "number",
+      "minimum": -60,
+      "maximum": 150,
+      "description": "Battery temperature, in °C."
+    },
+    "power_kw": {
+      "type": "number",
+      "minimum": -10000,
+      "maximum": 10000,
+      "description": "Active power, in kW. Positive while charging, negative while discharging."
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "event_id": "0194a8f1-0000-7000-8000-000000000012",
+  "event_type": "telemetry.solar.reading",
+  "schema_version": 1,
+  "occurred_at": "2026-12-26T14:00:00Z",
+  "sequence": 18291,
+  "correlation_id": "run-001",
+  "payload": {
+    "irradiance_w_m2": 820.5,
+    "ambient_temperature_c": 27.1,
+    "module_temperature_c": 52.7,
+    "power_kw": 3.91,
+    "energy_total_kwh": 12.48
+  },
+  "ingested_at": "2026-12-26T14:00:01Z",
+  "organization_id": "org_001",
+  "site_id": "site_001",
+  "asset_id": "solar_001",
+  "source": {
+    "protocol": "mqtt",
+    "topic": "aton/v1/org_001/site_001/solar_001/telemetry"
+  }
+}

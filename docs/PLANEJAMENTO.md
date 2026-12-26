@@ -419,7 +419,9 @@ abstrações sem consumidores.
 
 -   TypeScript com `strict` habilitado.
 -   Evitar `any`; preferir tipos explícitos e `unknown` com validação.
--   Indentação consistente de dois espaços nos arquivos TypeScript/JSON.
+-   Indentação de quatro espaços; dois em JSON e YAML. Go usa tab, como
+    exige o `gofmt`.
+-   Aspas duplas sempre que a linguagem permitir.
 -   Sem ponto e vírgula no TypeScript, salvo exigência de ferramenta.
 -   Nomes de serviços e eventos em inglês.
 -   Documentação de produto e engenharia em linguagem consistente.
@@ -1322,29 +1324,29 @@ Implementar o primeiro fluxo completo:
 
 ### Backlog
 
--   [ ] Criar repositório `aton`.
--   [ ] Criar README inicial.
--   [ ] Definir estrutura do monorepo.
--   [ ] Configurar Turborepo e workspaces.
--   [ ] Configurar lint, format e typecheck.
--   [ ] Criar Docker Compose.
--   [ ] Subir PostgreSQL/TimescaleDB.
--   [ ] Subir Redpanda.
--   [ ] Subir EMQX.
--   [ ] Criar contrato inicial de telemetria.
--   [ ] Validar payloads.
--   [ ] Criar simulador solar mínimo.
--   [ ] Criar simulador de bateria mínimo.
--   [ ] Publicar medições via MQTT.
--   [ ] Criar serviço de ingestão em Go.
--   [ ] Validar e normalizar mensagens.
--   [ ] Publicar eventos no Redpanda.
--   [ ] Criar primeiro consumer.
--   [ ] Persistir leituras no banco temporal.
--   [ ] Criar testes de integração.
--   [ ] Adicionar logs e métricas básicas.
--   [ ] Documentar execução local.
--   [ ] Criar ADRs iniciais.
+-   [x] Criar repositório `aton`.
+-   [x] Criar README inicial.
+-   [x] Definir estrutura do monorepo.
+-   [x] Configurar Turborepo e workspaces.
+-   [x] Configurar lint, format e typecheck.
+-   [x] Criar Docker Compose.
+-   [x] Subir PostgreSQL/TimescaleDB.
+-   [x] Subir Redpanda.
+-   [x] Subir EMQX.
+-   [x] Criar contrato inicial de telemetria.
+-   [x] Validar payloads.
+-   [x] Criar simulador solar mínimo.
+-   [x] Criar simulador de bateria mínimo.
+-   [x] Publicar medições via MQTT.
+-   [x] Criar serviço de ingestão em Go.
+-   [x] Validar e normalizar mensagens.
+-   [x] Publicar eventos no Redpanda.
+-   [x] Criar primeiro consumer.
+-   [x] Persistir leituras no banco temporal.
+-   [x] Criar testes de integração.
+-   [x] Adicionar logs e métricas básicas.
+-   [x] Documentar execução local.
+-   [x] Criar ADRs iniciais.
 
 ### Definição de conclusão do Sprint 01
 
