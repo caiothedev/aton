@@ -1,10 +1,8 @@
 # ATON
 
-Plataforma distribuída de energia: recebe telemetria de instalações com geração
-solar, bateria, consumo e rede, valida, processa e guarda o histórico. Os dados vêm de um
-simulador; **não use este projeto para controlar equipamentos reais**.
+Plataforma distribuída de energia: recebe telemetria de instalações com geração solar, bateria, consumo e rede, valida, processa e guarda o histórico. Os dados vêm de um simulador; **não use este projeto para controlar equipamentos reais**.
 
-O que existe hoje é o fluxo de telemetria, do dispositivo ao banco:
+O que existe hoje é o fluxo de telemetria, do dispositivo ao banco, a API, com cadastros, tarifas, consulta da telemetria, alertas e tempo real, e o dashboard, com a visão geral, as páginas de energia, os alertas e a administração:
 
 ```mermaid
 flowchart LR
@@ -15,12 +13,18 @@ flowchart LR
     R --> P["telemetry-processor<br/>Go"]
     P --> T[(TimescaleDB)]
     P -.->|dead-letter.telemetry| R
+    K[Keycloak] -->|login| W["web<br/>Next.js"]
+    W --> A["api<br/>TypeScript"]
+    A --> T
+    E -.->|credenciais| T
+    T <--> M["alert-monitor<br/>Go"]
+    T --> O["outbox-relay<br/>Go"]
+    O -->|alert.events| R
 ```
 
 ## Início rápido
 
-Requisitos: Docker com Compose e Node.js 24. Go e uv são opcionais: sem eles, os
-comandos usam containers.
+Requisitos: Docker com Compose e Node.js 24. Go e uv são opcionais: sem eles, os comandos usam containers.
 
 ```sh
 npm install
@@ -29,28 +33,54 @@ npm run dev:up    # sobe tudo e espera os health checks
 npm run simulate  # publica 24 horas de telemetria
 ```
 
-Consulte o resultado:
+Abra o dashboard em `http://127.0.0.1:3000` e entre com `ana`. A senha é a `KEYCLOAK_DEMO_PASSWORD` que o setup gerou. Os cenários têm datas passadas, então os equipamentos aparecem como atrasados; com `npm run simulate -- --live`, ficam atuais.
+
+Trocar ou revogar no dashboard a credencial de um equipamento simulado deixa a cópia local desatualizada, e o simulador para de conectar. Para voltar, emita outra com `npm run devices rotate org_001/site_sunny_day/battery_001`.
+
+`npm run dev:down` para tudo e mantém os dados. Depois de atualizar o repositório, rode `npm install` e `npm run setup` de novo: ele só acrescenta as senhas e portas que faltarem.
+
+### API
+
+Há três usuários de demonstração, `ana`, `bruno` e `carla`. O token vale 5 minutos:
 
 ```sh
-docker compose exec timescaledb psql -U aton -d aton -c "SELECT occurred_at, soc_percent, power_kw FROM battery_readings ORDER BY occurred_at DESC LIMIT 5"
+TOKEN=$(npm run --silent token ana)
+curl -H "authorization: Bearer $TOKEN" http://127.0.0.1:8000/api/v1/me
 ```
 
-`npm run dev:down` para tudo e mantém os dados.
+No PowerShell:
+
+```powershell
+$token = npm run --silent token ana
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/me -Headers @{ authorization = "Bearer $token" }
+```
+
+As rotas estão em `http://127.0.0.1:8000/api/v1/openapi.json`. `npm run simulate` e `npm run devices` usam a API em nome de `ana`: criam a organização, a instalação e os equipamentos que faltarem.
+
+Com uma simulação `--live` rodando em outro terminal, acompanhe a instalação em tempo real:
+
+```sh
+curl -N -H "authorization: Bearer $TOKEN" http://127.0.0.1:8000/api/v1/organizations/org_001/sites/site_sunny_day/stream
+```
+
+Se você já tinha simulado antes desta versão, assuma a organização dos dados antigos:
+
+```sh
+npm run organization:adopt org_001 ana
+```
 
 ### Simulador
 
-A mesma configuração gera sempre as mesmas leituras e os mesmos `event_id`, então
-repetir a simulação não duplica dados. Opções vão depois de `--`:
+A mesma configuração gera sempre as mesmas leituras e os mesmos `event_id`, então repetir a simulação não duplica dados. Opções vão depois de `--`:
 
 ```sh
 npm run simulate -- --scenario scenarios/grid-outage.json
-npm run simulate -- --start now --speed 1
+npm run simulate -- --live
 ```
 
-Há nove cenários, com clima, falhas de rede e de equipamentos; veja a
-[documentação da simulação](docs/domain/SIMULATION.md). Mudar a seed gera outras
-leituras para o mesmo período; use também outra `--organization` para não misturar
-as séries. `--speed 1` roda em tempo real; `--speed 60` simula uma hora por minuto.
+Há nove cenários, com clima, falhas de rede e de equipamentos; veja a [documentação da simulação](docs/domain/SIMULATION.md). Mudar a seed gera outras leituras para o mesmo período; use também outra `--organization` para não misturar as séries. `--speed 60` simula uma hora por minuto.
+
+Com `--live`, a instalação fica ativa: o simulador envia as últimas 24 horas e segue o relógio até `Ctrl+C`. Rodar de novo continua a mesma série, sem zerar contadores nem duplicar leituras.
 
 ## Comandos
 
@@ -58,9 +88,12 @@ as séries. `--speed 1` roda em tempo real; `--speed 60` simula uma hora por min
 | -------------------------- | ----------------------------------------------------- |
 | `npm run check`            | Formatação, lint, tipos e testes unitários            |
 | `npm run test:integration` | Testa o fluxo real em uma pilha isolada, com falhas   |
+| `npm run test:e2e`         | Testa o dashboard no navegador, em uma pilha isolada  |
+| `npm run web:dev`          | Roda o dashboard fora do Docker, com recarga          |
 | `npm run format`           | Formata TypeScript, JavaScript, JSON, YAML e Markdown |
 | `npm run infra:up`         | Sobe só o TimescaleDB, o Redpanda e o EMQX            |
 | `npm run devices`          | Cadastra, troca ou revoga credenciais de equipamentos |
+| `npm run token`            | Mostra um token de demonstração para testar a API     |
 | `npm run dlq:replay`       | Mostra a DLQ; com `-- -apply`, reenvia o que é válido |
 | `npm run test:load`        | Mede o pipeline sob carga em uma pilha isolada        |
 
@@ -68,13 +101,16 @@ as séries. `--speed 1` roda em tempo real; `--speed 60` simula uma hora por min
 
 | Endereço                 | Conteúdo                                            |
 | ------------------------ | --------------------------------------------------- |
+| `http://127.0.0.1:3000`  | Dashboard                                           |
 | `http://127.0.0.1:9101`  | Ingestão: `/healthz`, `/readyz` e `/metrics`        |
 | `http://127.0.0.1:9102`  | Processador: `/healthz`, `/readyz` e `/metrics`     |
+| `http://127.0.0.1:9103`  | API: `/healthz`, `/readyz` e `/metrics`             |
+| `http://127.0.0.1:8000`  | API, em `/api/v1`                                   |
+| `http://127.0.0.1:8081`  | Keycloak, usuário `admin` e a senha gerada no setup |
 | `http://127.0.0.1:18083` | Painel do EMQX, usuário `admin` e a senha do `.env` |
 | `127.0.0.1:55432`        | TimescaleDB, usuário `aton`                         |
 
-Com `LOG_LEVEL=debug` no `.env`, cada evento aparece nos logs dos dois serviços
-com `event_id` e `correlation_id`. O consumer lag:
+Com `LOG_LEVEL=debug` no `.env`, cada evento aparece nos logs dos dois serviços com `event_id` e `correlation_id`. O consumer lag:
 
 ```sh
 docker compose exec redpanda rpk group describe telemetry-processor

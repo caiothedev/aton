@@ -12,6 +12,7 @@ import (
 
 // Schema identifiers, matching the $id of each file in schemas/.
 const (
+	AlertEventV1     = "https://schemas.aton.dev/alert-event.v1.schema.json"
 	DeviceMessageV1  = "https://schemas.aton.dev/device-message.v1.schema.json"
 	TelemetryEventV1 = "https://schemas.aton.dev/telemetry-event.v1.schema.json"
 )

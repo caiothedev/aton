@@ -12,4 +12,5 @@ create() {
 
 create telemetry.validated 6 "$WEEK_MS"
 create telemetry.rejected 1 "$WEEK_MS"
+create alert.events 3 "$MONTH_MS"
 create dead-letter.telemetry 1 "$MONTH_MS"

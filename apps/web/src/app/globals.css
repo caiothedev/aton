@@ -1,0 +1,115 @@
+/* Tokens do DESIGN.md, seção 13. */
+:root {
+    color-scheme: light;
+
+    --color-bg: #ffffff;
+    --color-surface: #f7f8f9;
+    --color-surface-strong: #f0f1f3;
+    --color-ink: #1c1d1f;
+    --color-ink-hover: #34363a;
+    --color-text-secondary: #565a60;
+    --color-text-muted: #696d74;
+    --color-border: #e3e5e8;
+    --color-border-control: #868a91;
+
+    --color-solar: #b97700;
+    --color-battery: #0d9488;
+    --color-grid: #4a5fe0;
+    --color-load: var(--color-ink);
+
+    --color-warning: #a84300;
+    --color-warning-bg: #fdf4ec;
+    --color-critical: #b42318;
+    --color-critical-bg: #fdf1f0;
+
+    /* --font-inter é definida pelo next/font */
+    --font-sans: var(--font-inter), system-ui, sans-serif;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+    --space-16: 64px;
+
+    --radius-control: 6px;
+    --radius-panel: 10px;
+    --shadow-float: 0 8px 24px rgb(28 29 31 / 0.12);
+
+    --duration-fast: 120ms;
+    --duration-base: 180ms;
+}
+
+body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font: 400 14px/20px var(--font-sans);
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+    margin: 0;
+}
+
+ul {
+    padding: 0;
+    list-style: none;
+}
+
+h1 {
+    font: 600 24px/32px var(--font-sans);
+    letter-spacing: -0.015em;
+}
+
+h3 {
+    font: 500 14px/20px var(--font-sans);
+}
+
+h2 {
+    font: 600 16px/24px var(--font-sans);
+    letter-spacing: -0.005em;
+}
+
+button {
+    font: inherit;
+    color: inherit;
+}
+
+a {
+    color: inherit;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}

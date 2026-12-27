@@ -1,0 +1,16 @@
+{
+  "name": "@aton/e2e-tests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "mqtt": "5.18.1",
+    "typescript": "7.1.2"
+  }
+}

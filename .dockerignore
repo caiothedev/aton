@@ -5,5 +5,6 @@
 **/node_modules
 **/.venv
 **/.turbo
+**/.next
 **/__pycache__
 docs

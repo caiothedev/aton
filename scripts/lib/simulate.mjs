@@ -5,6 +5,7 @@ import { spawn } from "node:child_process"
  * @property {string[]} compose Opções do docker compose que escolhem a pilha
  * @property {string} cwd
  * @property {NodeJS.ProcessEnv} env
+ * @property {boolean} [verbose] Mostra o stderr do container enquanto ele roda
  */
 
 /**
@@ -29,17 +30,17 @@ export function runOnce(target, service, args, input = "") {
         let stdout = ""
         let stderr = ""
         child.stdout.setEncoding("utf8").on("data", (data) => (stdout += data))
-        child.stderr.setEncoding("utf8").on("data", (data) => (stderr += data))
+        child.stderr.setEncoding("utf8").on("data", (data) => {
+            // Só o final interessa, e uma simulação contínua não termina.
+            stderr = (stderr + data).slice(-2000)
+            if (target.verbose) process.stderr.write(data)
+        })
         child.on("error", reject)
         child.on("close", (code) => {
             if (code === 0) {
                 resolve(stdout)
             } else {
-                reject(
-                    new Error(
-                        `${service} terminou com ${code}: ${stderr.slice(-2000)}`,
-                    ),
-                )
+                reject(new Error(`${service} terminou com ${code}: ${stderr}`))
             }
         })
         // O container pode terminar sem ler a entrada.

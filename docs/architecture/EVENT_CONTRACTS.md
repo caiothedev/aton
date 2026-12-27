@@ -8,9 +8,16 @@ mensagem contra os mesmos arquivos.
 | -------------------- | ---------------------------- |
 | `device-message.v1`  | Dispositivo → MQTT           |
 | `telemetry-event.v1` | Tópico `telemetry.validated` |
+| `alert-event.v1`     | Tópico `alert.events`        |
 
-Tipos: `telemetry.battery.reading`, `telemetry.grid.reading`,
+Tipos de telemetria: `telemetry.battery.reading`, `telemetry.grid.reading`,
 `telemetry.load.reading` e `telemetry.solar.reading`.
+
+## Eventos de alerta
+
+`alert.opened`, `alert.acknowledged` e `alert.resolved`. Cada um traz o alerta como ficou
+depois da mudança, e o `correlation_id` é o ID do alerta. A chave é a do equipamento, então
+os eventos de um alerta chegam em ordem. Podem se repetir, com o mesmo `event_id`.
 
 ## Regras
 

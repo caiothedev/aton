@@ -1,0 +1,18 @@
+.notice {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+    max-width: 70ch;
+    padding: var(--space-8) 0;
+}
+
+.standalone {
+    min-height: 100dvh;
+    margin: 0 auto;
+    align-content: center;
+    padding: var(--space-4);
+}
+
+.text {
+    color: var(--color-text-secondary);
+}

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"regexp"
 	"strings"
 	"time"
 
@@ -56,19 +55,8 @@ var (
 	})
 )
 
-var identifier = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
-
 type producer interface {
 	Produce(ctx context.Context, record *kgo.Record, promise func(*kgo.Record, error))
-}
-
-// rejection is the message published to telemetry.rejected.
-type rejection struct {
-	RejectedAt time.Time `json:"rejected_at"`
-	Reason     string    `json:"reason"`
-	Detail     string    `json:"detail"`
-	Topic      string    `json:"topic"`
-	Payload    []byte    `json:"payload_base64"`
 }
 
 type rejectError struct {
@@ -113,7 +101,7 @@ func (h *handler) handle(_ mqtt.Client, message mqtt.Message) {
 }
 
 func (h *handler) normalize(topic string, payload []byte, now time.Time) (telemetry.Event, error) {
-	organization, site, asset, err := parseTopic(topic)
+	organization, site, asset, err := telemetry.ParseTopic(topic)
 	if err != nil {
 		return telemetry.Event{}, &rejectError{reasonTopic, err.Error()}
 	}
@@ -153,7 +141,7 @@ func (h *handler) reject(message mqtt.Message, cause error, start time.Time) {
 	if known, ok := errors.AsType[*rejectError](cause); ok {
 		reason, detail = known.reason, known.detail
 	}
-	value, err := json.Marshal(rejection{
+	value, err := json.Marshal(telemetry.Rejection{
 		RejectedAt: start.UTC(),
 		Reason:     reason,
 		Detail:     detail,
@@ -183,18 +171,4 @@ func (h *handler) produce(message mqtt.Message, record *kgo.Record, start time.T
 		done()
 		message.Ack()
 	})
-}
-
-// parseTopic extracts the identity from aton/v1/{organization}/{site}/{asset}/telemetry.
-func parseTopic(topic string) (organization, site, asset string, err error) {
-	parts := strings.Split(topic, "/")
-	if len(parts) != 6 || parts[0] != "aton" || parts[1] != "v1" || parts[5] != "telemetry" {
-		return "", "", "", errors.New("expected aton/v1/{organization}/{site}/{asset}/telemetry")
-	}
-	for _, part := range parts[2:5] {
-		if !identifier.MatchString(part) {
-			return "", "", "", errors.New("identifiers must match " + identifier.String())
-		}
-	}
-	return parts[2], parts[3], parts[4], nil
 }

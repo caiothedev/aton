@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
+import { parseEnv } from "node:util"
 
 const path = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url))
 
@@ -19,9 +20,34 @@ export function renderEnv(overrides = {}) {
         .join("\n")
 }
 
+/**
+ * Acrescenta ao conteúdo de um .env as variáveis novas do .env.example, sem tocar
+ * nas que já existem.
+ * @param {string} current
+ */
+export function completeEnv(current) {
+    const known = parseEnv(current)
+    const missing = Object.entries(parseEnv(renderEnv())).filter(
+        ([key]) => !(key in known),
+    )
+    const lines = missing.map(([key, value]) => `${key}=${value}\n`)
+    return {
+        added: missing.map(([key]) => key),
+        content: `${current.trimEnd()}\n${lines.join("")}`,
+    }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (existsSync(path(".env"))) {
-        console.log(".env já existe; nada foi alterado.")
+        const { added, content } = completeEnv(
+            readFileSync(path(".env"), "utf8"),
+        )
+        if (added.length > 0) writeFileSync(path(".env"), content)
+        console.log(
+            added.length > 0
+                ? `.env atualizado com ${added.join(", ")}.`
+                : ".env já está completo; nada foi alterado.",
+        )
     } else {
         writeFileSync(path(".env"), renderEnv(), { mode: 0o600 })
         console.log(".env criado com senhas aleatórias.")

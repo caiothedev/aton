@@ -6,6 +6,8 @@
     "node": ">=24"
   },
   "workspaces": [
+    "apps/api",
+    "apps/web",
     "packages/*",
     "services",
     "apps-simulation/*",
@@ -18,6 +20,8 @@
     "infra:up": "docker compose up -d --wait timescaledb redpanda emqx",
     "simulate": "node scripts/simulate.mjs",
     "devices": "node scripts/devices.mjs",
+    "organization:adopt": "node scripts/adopt.mjs",
+    "token": "node scripts/token.mjs",
     "dlq:replay": "docker compose run --rm --build dlq-replay",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -26,7 +30,9 @@
     "test": "turbo run test",
     "check": "npm run format:check && turbo run lint typecheck test",
     "test:integration": "node scripts/integration.mjs",
-    "test:load": "node scripts/load.mjs"
+    "test:load": "node scripts/load.mjs",
+    "test:e2e": "node scripts/e2e.mjs",
+    "web:dev": "node scripts/web.mjs"
   },
   "devDependencies": {
     "prettier": "3.10.3",

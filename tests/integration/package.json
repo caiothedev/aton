@@ -10,6 +10,8 @@
   "devDependencies": {
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1",
     "mqtt": "5.18.1",
     "pg": "8.23.1",
     "typescript": "7.1.2",

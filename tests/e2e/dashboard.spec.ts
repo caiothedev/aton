@@ -1,0 +1,280 @@
+import AxeBuilder from "@axe-core/playwright"
+import { expect, test } from "@playwright/test"
+import { menuLink, navigation, SITE, signIn, submitLogin } from "./people.js"
+
+const problems: string[] = []
+test.beforeEach(({ page }) => {
+    problems.length = 0
+    // Inclui o que a política de segurança bloqueia e erros de hidratação.
+    page.on("console", (message) => {
+        if (message.type() === "error") problems.push(message.text())
+    })
+    page.on("pageerror", (error) => problems.push(error.message))
+})
+
+test.describe("páginas", () => {
+    const pages = {
+        "Visão geral": SITE,
+        Alertas: `${SITE}/alerts`,
+        "Geração solar": `${SITE}/solar`,
+        Bateria: `${SITE}/battery`,
+        Consumo: `${SITE}/consumption`,
+        "Rede elétrica": `${SITE}/grid`,
+        Histórico: `${SITE}/history`,
+        Equipamentos: `${SITE}/assets`,
+        Organização: "/organizations/org_001/settings",
+    }
+
+    test("são navegáveis, acessíveis e cabem na tela", async ({ page }) => {
+        // São muitas páginas, cada uma com a verificação de acessibilidade.
+        test.setTimeout(90_000)
+        await signIn(page)
+        for (const [title, url] of Object.entries(pages)) {
+            await (await menuLink(page, title)).click()
+            await expect(page).toHaveURL(url)
+            await expect(
+                page.getByRole("heading", { level: 1, name: title }),
+            ).toBeVisible()
+            await expect(page).toHaveTitle(`${title} · Aton`)
+            await expect(await menuLink(page, title)).toHaveAttribute(
+                "aria-current",
+                "page",
+            )
+            // Fecha "Mais", que cobriria a página.
+            await page.keyboard.press("Escape")
+
+            const { violations } = await new AxeBuilder({ page })
+                .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+                .analyze()
+            expect(violations, title).toEqual([])
+            const overflow = await page.evaluate(
+                () =>
+                    document.documentElement.scrollWidth -
+                    document.documentElement.clientWidth,
+            )
+            expect(overflow, title).toBe(0)
+        }
+        expect(problems).toEqual([])
+    })
+
+    test("mostram o estado que a API informa, com unidade e atualidade", async ({
+        page,
+    }) => {
+        await signIn(page)
+        const response = await page.request.get(
+            `/api/v1${SITE}/assets/battery_001/state`,
+        )
+        const { measurements } = await response.json()
+        const soc = new Intl.NumberFormat("pt-BR", {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+        }).format(measurements.soc_percent)
+        const battery = page
+            .getByRole("listitem")
+            .filter({ hasText: "battery_001Bateria" })
+        await expect(battery).toContainText(`${soc}%`)
+        await expect(battery).toContainText(
+            /(Atualizado|Última leitura) há \d+ (s|min)/,
+        )
+        await expect(
+            page.getByText("Agora, no fuso America/Sao_Paulo"),
+        ).toBeVisible()
+        await expect(page.getByText("Dados simulados")).toBeVisible()
+    })
+
+    test("o que não existe ou não é acessível leva a uma explicação", async ({
+        page,
+    }) => {
+        await signIn(page)
+        for (const path of ["/organizations/outra", "/organizations/A!"]) {
+            await page.goto(path)
+            await expect(
+                page.getByRole("heading", { name: "Página não encontrada" }),
+            ).toBeVisible()
+        }
+    })
+})
+
+test("a troca de instalação funciona pelo teclado e é lembrada", async ({
+    page,
+}) => {
+    await signIn(page)
+    const trigger = page.getByRole("button", { name: /Trocar de instalação/ })
+    await trigger.focus()
+    await page.keyboard.press("Enter")
+    const empty = page.getByRole("link", { name: "Galpão" })
+    await expect(empty).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(empty).toBeHidden()
+    await expect(trigger).toBeFocused()
+
+    await page.keyboard.press("Enter")
+    // É a última instalação da lista.
+    const sites = page.locator('#site-picker a[href*="/sites/"]')
+    for (let n = await sites.count(); n > 0; n--)
+        await page.keyboard.press("Tab")
+    await expect(empty).toBeFocused()
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveURL("/organizations/org_001/sites/site_vazio")
+    await expect(empty).toBeHidden()
+    await expect(
+        page.getByRole("heading", { name: "Nenhum equipamento cadastrado" }),
+    ).toBeVisible()
+
+    // Passar pela organização não volta para a primeira instalação.
+    await (await menuLink(page, "Organização")).click()
+    await expect(page).toHaveURL("/organizations/org_001/settings")
+    await (await menuLink(page, "Visão geral")).click()
+    await expect(page).toHaveURL("/organizations/org_001/sites/site_vazio")
+
+    await trigger.click()
+    await page.getByRole("link", { name: "Outra fazenda" }).click()
+    await expect(
+        page.getByRole("heading", { name: "Nenhuma instalação cadastrada" }),
+    ).toBeVisible()
+})
+
+test("na navegação recolhida, o rótulo só aparece no foco ou no ponteiro", async ({
+    page,
+}, { project }) => {
+    test.skip(project.name !== "medium", "só a largura média recolhe")
+    await signIn(page)
+    const link = navigation(page).getByRole("link", { name: "Equipamentos" })
+    const label = link.locator("span")
+    await expect(label).toHaveCSS("opacity", "0")
+    await link.hover()
+    await expect(label).toHaveCSS("opacity", "1")
+    await page.mouse.move(400, 400)
+    await expect(label).toHaveCSS("opacity", "0")
+    await link.focus()
+    await expect(label).toHaveCSS("opacity", "1")
+})
+
+test.describe("sessão", () => {
+    test("os tokens não chegam ao navegador", async ({ page, context }) => {
+        await signIn(page)
+        const cookies = await context.cookies("http://127.0.0.1:23000")
+        expect(cookies.map(({ name }) => name)).toEqual(["aton_session"])
+        expect(cookies[0]).toMatchObject({ httpOnly: true, sameSite: "Lax" })
+        expect(await page.evaluate(() => localStorage.length)).toBe(0)
+        // Um JWT começa com {" em base64.
+        expect(cookies[0]?.value).not.toContain("eyJ")
+        expect(await page.content()).not.toMatch(/eyJ[\w-]+\.eyJ/)
+    })
+
+    test("sair encerra também a sessão no provedor", async ({
+        page,
+        context,
+    }) => {
+        await signIn(page)
+        await expect(page.getByText("Carregando alertas…")).toBeHidden()
+        const [cookie] = await context.cookies("http://127.0.0.1:23000")
+        await page.getByRole("button", { name: "Sair" }).click()
+        // Se o provedor ainda lembrasse da pessoa, entraria sem pedir a senha.
+        await expect(page.locator("#username")).toBeVisible()
+        const response = await context.request.get("/api/v1/me", {
+            headers: { cookie: `aton_session=${cookie?.value}` },
+        })
+        expect(response.status()).toBe(401)
+        expect(problems).toEqual([])
+    })
+
+    test("o tempo real recusado não atrapalha a saída", async ({ page }) => {
+        await signIn(page)
+        await expect(page.getByText("Carregando alertas…")).toBeHidden()
+        // A sessão já acabou, mas a resposta demora e a página continua viva.
+        await page.route("**/auth/logout", async (route) => {
+            const response = await route.fetch({ maxRedirects: 0 })
+            await new Promise((resolve) => setTimeout(resolve, 1_500))
+            await route.fulfill({ response }).catch(() => {})
+        })
+        // Como quem alterna de aba enquanto espera.
+        await page.evaluate(() =>
+            setInterval(
+                () => document.dispatchEvent(new Event("visibilitychange")),
+                200,
+            ),
+        )
+        await page.getByRole("button", { name: "Sair" }).click()
+        await expect(page.locator("#username")).toBeVisible()
+        expect(problems).toEqual([])
+    })
+
+    test("quando acaba no meio do uso, o login volta à página pedida", async ({
+        page,
+        context,
+    }) => {
+        await signIn(page)
+        // Recusado, o tempo real também levaria ao login, mas desta página.
+        await expect(page.getByText("Carregando alertas…")).toBeHidden()
+        const link = await menuLink(page, "Equipamentos")
+        await context.clearCookies()
+        await link.click()
+        await submitLogin(page, "ana")
+        await expect(page).toHaveURL(`${SITE}/assets`)
+    })
+
+    test("quando acaba com a página aberta, ela leva ao login sozinha", async ({
+        page,
+        context,
+    }) => {
+        await signIn(page)
+        await expect(page.getByText("Carregando alertas…")).toBeHidden()
+        await context.clearCookies()
+        // Como ao voltar para a aba, que abre outra conexão.
+        await page.evaluate(() =>
+            document.dispatchEvent(new Event("visibilitychange")),
+        )
+        await submitLogin(page, "ana")
+        await expect(page).toHaveURL(SITE)
+    })
+
+    test("quem não participa de nada vê o próprio ID", async ({ page }) => {
+        await signIn(page, "bruno", "/")
+        const me = await (await page.request.get("/api/v1/me")).json()
+        await expect(page.getByText(me.id)).toBeVisible()
+    })
+
+    test("uma tentativa de login desconhecida é explicada", async ({
+        page,
+    }) => {
+        await page.goto("/auth/callback?code=x&state=y")
+        await expect(
+            page.getByRole("heading", { name: "Não foi possível entrar" }),
+        ).toBeVisible()
+        await page.getByRole("link", { name: "Tentar novamente" }).click()
+        await expect(page.locator("#username")).toBeVisible()
+    })
+})
+
+test.describe("repasse à API", () => {
+    test("envios de outro site são recusados", async ({ page }) => {
+        await signIn(page)
+        const rename = (origin: string) =>
+            page.request.patch("/api/v1/organizations/org_002", {
+                headers: { origin },
+                data: { name: "Outra fazenda" },
+            })
+        expect((await rename("http://outro.test")).status()).toBe(403)
+        expect((await rename("http://127.0.0.1:23000")).status()).toBe(200)
+    })
+
+    test("o tempo real chega sem ficar retido", async ({ page }) => {
+        await signIn(page)
+        const events = await page.evaluate(
+            (url) =>
+                new Promise<string[]>((resolve, reject) => {
+                    const seen: string[] = []
+                    const source = new EventSource(url)
+                    source.addEventListener("state", () => seen.push("state"))
+                    source.addEventListener("ready", () => {
+                        source.close()
+                        resolve(seen)
+                    })
+                    setTimeout(() => reject(new Error("sem eventos")), 5_000)
+                }),
+            `/api/v1${SITE}/stream`,
+        )
+        expect(events).toEqual(["state", "state", "state", "state"])
+    })
+})

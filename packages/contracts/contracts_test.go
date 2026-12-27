@@ -13,7 +13,7 @@ import (
 // suite: a schema change that breaks a valid example is a breaking change.
 func TestExamples(t *testing.T) {
 	schemas := map[string]*jsonschema.Schema{}
-	for name, id := range map[string]string{"device-message": DeviceMessageV1, "telemetry-event": TelemetryEventV1} {
+	for name, id := range map[string]string{"alert-event": AlertEventV1, "device-message": DeviceMessageV1, "telemetry-event": TelemetryEventV1} {
 		schema, err := Compile(id)
 		if err != nil {
 			t.Fatal(err)

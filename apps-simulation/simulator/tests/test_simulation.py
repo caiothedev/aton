@@ -1,7 +1,7 @@
 import dataclasses
 import json
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -10,6 +10,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
+from aton_simulator.cli import follow_clock, main
 from aton_simulator.config import Scenario, load_scenario, parse_scenario
 from aton_simulator.message import Message
 from aton_simulator.models import BatteryModel, balance, solar_power_kw
@@ -127,6 +128,50 @@ def test_a_longer_run_continues_the_shorter_one(sunny: Scenario) -> None:
     longer = list(simulate(dataclasses.replace(sunny, duration_hours=72)))
     assert len(longer) == 3 * 4 * STEPS
     assert longer[: 4 * STEPS] == list(simulate(sunny))
+
+
+@pytest.mark.parametrize("name", ["sunny-day", "grid-outage", "unreliable-network"])
+def test_skipping_the_past_does_not_change_the_rest(name: str) -> None:
+    config = scenario(name)
+    since = config.start + timedelta(hours=15)
+    expected = [m for m in simulate(config) if m.occurred_at >= since]
+    assert 0 < len(expected) < 4 * STEPS
+    assert list(simulate(config, since)) == expected
+
+
+def test_live_sends_the_past_at_once_and_then_follows_the_clock(sunny: Scenario) -> None:
+    clock = sunny.start + timedelta(minutes=10, seconds=30)
+    waits: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        nonlocal clock
+        waits.append(seconds)
+        clock += timedelta(seconds=seconds)
+
+    short = dataclasses.replace(sunny, duration_hours=0.25)
+    sent_at = [(m.send_at, clock) for m in follow_clock(simulate(short), lambda: clock, sleep)]
+    assert len(sent_at) == 4 * 15
+    assert all(due <= actual for due, actual in sent_at)
+    assert waits == [30, 60, 60, 60]
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--live", "--speed", "1"],
+        ["--live", "--hours", "2"],
+        ["--live", "--start", "now"],
+        ["--credentials-stdin", "--start", "now"],
+        ["--credentials-stdin", "--start", "now", "--speed", "60"],
+    ],
+)
+def test_options_that_would_send_useless_data_are_refused(
+    arguments: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("sys.argv", ["aton-simulator", *arguments])
+    with pytest.raises(SystemExit) as refusal:
+        main()
+    assert refusal.value.code == 2
 
 
 def test_seed_changes_data_and_ids(sunny: Scenario) -> None:

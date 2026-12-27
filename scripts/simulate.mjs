@@ -6,7 +6,7 @@ import { runOnce, simulate } from "./lib/simulate.mjs"
 await cli(async () => {
     const args = process.argv.slice(2)
     const registry = localRegistry()
-    const target = { compose: [], cwd: root, env: process.env }
+    const target = { compose: [], cwd: root, env: process.env, verbose: true }
     const build = spawnSync(
         "docker",
         ["compose", "--profile", "simulation", "build", "-q", "simulator"],

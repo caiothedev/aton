@@ -5,10 +5,10 @@ import json
 import uuid
 from collections.abc import Iterator
 from dataclasses import asdict
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from aton_simulator.config import GridOutage, LoadPeak, Scenario
+from aton_simulator.config import DeviceFault, GridOutage, LoadPeak, Scenario
 from aton_simulator.faults import deliver
 from aton_simulator.message import Message
 from aton_simulator.models import (
@@ -36,11 +36,13 @@ def run_id(scenario: Scenario) -> uuid.UUID:
     return uuid.uuid5(uuid.NAMESPACE_URL, f"https://aton.dev/simulation/{digest}")
 
 
-def readings(scenario: Scenario) -> Iterator[Message]:
+def readings(scenario: Scenario, since: datetime | None = None) -> Iterator[Message]:
     """Yield what every device measures at every step, before any device fault.
 
     A reading describes the start of its interval: power holds until the next
     step, while SOC and accumulated energy do not include it yet.
+
+    Steps before `since` are computed but not yielded, which is much faster.
     """
     timezone = ZoneInfo(scenario.site.timezone)
     interval = scenario.interval_seconds
@@ -115,7 +117,7 @@ def readings(scenario: Scenario) -> Iterator[Message]:
                 },
             ),
         ]
-        for kind, asset, payload in measured:
+        for kind, asset, payload in measured if since is None or at >= since else ():
             yield Message(
                 topic=f"aton/v1/{scenario.organization_id}/{scenario.site.id}/{asset}/telemetry",
                 occurred_at=at,
@@ -138,6 +140,13 @@ def readings(scenario: Scenario) -> Iterator[Message]:
         battery.advance(flow.battery_kw, hours)
 
 
-def simulate(scenario: Scenario) -> Iterator[Message]:
-    """Yield the messages the platform receives, in the order they are sent."""
-    return deliver(scenario, readings(scenario))
+def simulate(scenario: Scenario, since: datetime | None = None) -> Iterator[Message]:
+    """Yield the messages the platform receives, in the order they are sent.
+
+    With `since`, leave out what was measured before it. The rest is identical.
+    """
+    if any(isinstance(event, DeviceFault) for event in scenario.events):
+        # Faults draw random numbers per message, so they need to see them all.
+        messages = deliver(scenario, readings(scenario))
+        return (m for m in messages if since is None or m.occurred_at >= since)
+    return deliver(scenario, readings(scenario, since))

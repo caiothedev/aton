@@ -84,25 +84,36 @@ const deviceOf = (
 const topicOf = (device: string) => `aton/v1/${device}/telemetry`
 
 /** MQTT 5 informa ao cliente quando o broker recusa uma publicação. */
-function connect(username?: string, password?: string): Promise<MqttClient> {
-    return mqtt.connectAsync(`mqtt://127.0.0.1:${env("MQTT_PORT")}`, {
-        protocolVersion: 5,
-        username,
-        password,
-        reconnectPeriod: 0,
-    })
+async function connect(
+    username?: string,
+    password?: string,
+): Promise<MqttClient> {
+    const client = await mqtt.connectAsync(
+        `mqtt://127.0.0.1:${env("MQTT_PORT")}`,
+        { protocolVersion: 5, username, password, reconnectPeriod: 0 },
+    )
+    // As conexões caem quando o teste reinicia o broker.
+    client.on("error", () => {})
+    return client
 }
 
 let db: pg.Pool
 const connections = new Map<string, Promise<MqttClient>>()
 
-/** Conexão do próprio equipamento, criada e cadastrada no primeiro uso. */
+/**
+ * Conexão do próprio equipamento, criada e cadastrada no primeiro uso. Tenta de novo,
+ * como um equipamento faria: depois de uma queda do banco, o EMQX pode recusar
+ * conexões por mais alguns segundos.
+ */
 function connection(device: string): Promise<MqttClient> {
     let client = connections.get(device)
     if (!client) {
-        client = registry
-            .provision([device])
-            .then((credentials) => connect(device, credentials[device]))
+        client = registry.provision([device]).then((credentials) =>
+            eventually(
+                () => connect(device, credentials[device]),
+                () => true,
+            ),
+        )
         connections.set(device, client)
     }
     return client
@@ -563,6 +574,8 @@ describe("recuperação", () => {
             return Number(match?.[1])
         }
         const organization = newOrganization()
+        // Conecta antes: uma conexão nova depende do banco.
+        await connection(deviceOf(organization))
         await compose("pause", "timescaledb")
         try {
             for (let n = 0; n < 50; n++) await publish(organization, reading())
@@ -583,4 +596,116 @@ describe("recuperação", () => {
         publishDuring(async () => {
             await compose("restart", "redpanda")
         }))
+
+    test("uma réplica do processador divide as partições", async () => {
+        const replica = "telemetry-processor-replica"
+        await compose("up", "-d", "--wait", "--no-deps", replica)
+        try {
+            await eventually(
+                () =>
+                    compose(
+                        ...["exec", "-T", "redpanda"],
+                        ...["rpk", "group", "describe", GROUP],
+                    ),
+                (output) => /MEMBERS\s+2\b/.test(output),
+            )
+            const organization = newOrganization()
+            await Promise.all(
+                Array.from({ length: 12 }, (_, n) =>
+                    publishAs(
+                        deviceOf(organization, `battery_${n}`),
+                        reading(),
+                    ),
+                ),
+            )
+            await eventually(
+                () => storedIds(organization),
+                (ids) => ids.length === 12,
+            )
+        } finally {
+            await compose("rm", "-f", "-s", replica)
+        }
+    })
+
+    test("banco parado: quem está conectado continua, e novas conexões voltam depois", async () => {
+        const [connected, newcomer] = [
+            deviceOf(newOrganization()),
+            deviceOf(newOrganization()),
+        ]
+        await connection(connected)
+        const credentials = await registry.provision([newcomer])
+        const message = reading()
+        await compose("stop", "timescaledb")
+        try {
+            await publishAs(connected, message)
+            await expect(
+                connect(newcomer, credentials[newcomer]),
+            ).rejects.toThrow(/not authorized/i)
+        } finally {
+            await compose("start", "timescaledb")
+        }
+        const client = await eventually(
+            () => connect(newcomer, credentials[newcomer]),
+            () => true,
+        )
+        await client.endAsync()
+        const [organization = ""] = connected.split("/")
+        await eventually(
+            () => storedIds(organization),
+            (ids) => ids.includes(message.event_id),
+        )
+    })
+
+    // Por último: reiniciar o broker derruba as conexões dos outros testes.
+    const ingestionReady = () =>
+        eventually(
+            () =>
+                fetch(`http://127.0.0.1:${env("INGESTION_HTTP_PORT")}/readyz`),
+            (response) => response.ok,
+        )
+
+    async function delivers(device: string, password?: string): Promise<void> {
+        const client = await connect(device, password)
+        const message = reading()
+        await client.publishAsync(topicOf(device), JSON.stringify(message), {
+            qos: 1,
+        })
+        await client.endAsync()
+        const [organization = ""] = device.split("/")
+        await eventually(
+            () => storedIds(organization),
+            (ids) => ids.includes(message.event_id),
+        )
+    }
+
+    test("EMQX reiniciado: cadastros e revogações recentes são mantidos", async () => {
+        const [kept, revoked] = [
+            deviceOf(newOrganization()),
+            deviceOf(newOrganization()),
+        ]
+        const credentials = await registry.provision([kept, revoked])
+        await registry.revoke(revoked)
+        await compose("restart", "emqx")
+        await ingestionReady()
+        await delivers(kept, credentials[kept])
+        await expect(connect(revoked, credentials[revoked])).rejects.toThrow(
+            /not authorized/i,
+        )
+    })
+
+    test("EMQX recriado: cadastros e revogações continuam valendo", async () => {
+        const [kept, revoked] = [
+            deviceOf(newOrganization()),
+            deviceOf(newOrganization()),
+        ]
+        const credentials = await registry.provision([kept, revoked])
+        await registry.revoke(revoked)
+        await compose("rm", "-f", "-s", "-v", "emqx")
+        await compose("up", "-d", "--wait", "--no-deps", "emqx")
+        await ingestionReady()
+        await delivers(kept, credentials[kept])
+        await expect(connect(revoked, credentials[revoked])).rejects.toThrow(
+            /not authorized/i,
+        )
+    })
 })

@@ -1,5 +1,6 @@
 """MQTT publishers with bounded memory, one connection per device."""
 
+import logging
 import threading
 from collections import deque
 from collections.abc import Mapping
@@ -7,6 +8,8 @@ from collections.abc import Mapping
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
 from paho.mqtt.reasoncodes import ReasonCode
+
+log = logging.getLogger("simulator")
 
 
 class Publisher:
@@ -44,6 +47,9 @@ class Publisher:
         properties: object,
     ) -> None:
         self._refusal = reason if reason.is_failure else None
+        if reason.is_failure and self._connected.is_set():
+            # The client keeps trying; a live simulation would otherwise be silent.
+            log.warning("reconnection refused by the MQTT broker: %s", reason)
         self._connected.set()
 
     def _on_publish(

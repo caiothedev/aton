@@ -7,9 +7,9 @@ import logging
 import os
 import sys
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from aton_simulator.config import Scenario, load_scenario
@@ -18,6 +18,9 @@ from aton_simulator.publisher import Fleet
 from aton_simulator.simulation import run_id, simulate
 
 log = logging.getLogger("simulator")
+
+# Long enough to never end in practice.
+ENDLESS_HOURS = 100 * 365 * 24.0
 
 
 class JsonFormatter(logging.Formatter):
@@ -47,6 +50,18 @@ def build_parser() -> argparse.ArgumentParser:
         default=0,
         help="simulated seconds per real second; 1 is real time, 0 (default) is unthrottled",
     )
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="send the recent history, then follow the clock until interrupted; "
+        "running it again continues the same series",
+    )
+    parser.add_argument(
+        "--history-hours",
+        type=float,
+        default=24,
+        help="how far back --live starts sending; 24 by default",
+    )
     parser.add_argument("--output", choices=["mqtt", "stdout"], default="mqtt")
     parser.add_argument(
         "--credentials-stdin",
@@ -67,6 +82,8 @@ def apply_overrides(scenario: Scenario, args: argparse.Namespace) -> Scenario:
         changes["seed"] = args.seed
     if args.hours is not None:
         changes["duration_hours"] = args.hours
+    if args.live:
+        changes["duration_hours"] = ENDLESS_HOURS
     if args.organization is not None:
         changes["organization_id"] = args.organization
     if args.start == "now":
@@ -88,17 +105,35 @@ def paced(messages: Iterable[Message], speed: float) -> Iterable[Message]:
         yield message
 
 
+def follow_clock(
+    messages: Iterable[Message],
+    now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    sleep: Callable[[float], None] = time.sleep,
+) -> Iterable[Message]:
+    """Hold each message until its sending time. Past ones go out at once."""
+    for message in messages:
+        while (wait := (message.send_at - now()).total_seconds()) > 0:
+            sleep(wait)
+        yield message
+
+
 def run(args: argparse.Namespace) -> int:
     scenario = apply_overrides(load_scenario(args.scenario), args)
     if args.list_devices:
         print(json.dumps(scenario.devices))
         return 0
-    messages = paced(simulate(scenario), args.speed)
+    if args.live:
+        since = datetime.now(UTC) - timedelta(hours=args.history_hours)
+        log.info("live simulation", extra={"fields": {"history_since": since.isoformat()}})
+        messages = follow_clock(simulate(scenario, since))
+    else:
+        messages = paced(simulate(scenario), args.speed)
     count = 0
     if args.output == "stdout":
         for message in messages:
             print(
-                json.dumps({"topic": message.topic, "message": message.body}), flush=args.speed > 0
+                json.dumps({"topic": message.topic, "message": message.body}),
+                flush=args.live or args.speed > 0,
             )
             count += 1
     else:
@@ -135,6 +170,15 @@ def main() -> int:
     args = parser.parse_args()
     if args.speed < 0:
         parser.error("--speed must not be negative")
+    if args.live and (args.speed or args.hours is not None):
+        parser.error("--live follows the clock; it does not take --speed or --hours")
+    if args.live and args.start == "now":
+        parser.error("--live needs a fixed start, otherwise each run is a new series")
+    if args.history_hours < 0:
+        parser.error("--history-hours must not be negative")
+    if args.output == "mqtt" and args.start == "now" and not (args.live or 0 < args.speed <= 1):
+        # The platform rejects readings from the future.
+        parser.error("--start now needs --speed 1 or less; for a continuous site, use --live")
     if args.output == "mqtt" and not (args.credentials_stdin or args.list_devices):
         parser.error("mqtt output needs --credentials-stdin; use npm run simulate")
     try:

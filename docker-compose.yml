@@ -16,17 +16,32 @@ services:
       POSTGRES_USER: aton
       POSTGRES_DB: aton
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?rode npm run setup}
-      POSTGRES_PROCESSOR_PASSWORD: ${POSTGRES_PROCESSOR_PASSWORD:?rode npm run setup}
     ports: ["127.0.0.1:${POSTGRES_PORT:-55432}:5432"]
     volumes:
       - timescaledb-data:/var/lib/postgresql/data
-      - ./infrastructure/databases/init/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
     healthcheck:
       # Por TCP: o servidor temporário da inicialização só atende no socket.
       test: [CMD, pg_isready, -h, 127.0.0.1, -U, aton, -d, aton]
       interval: 3s
       timeout: 3s
       retries: 30
+
+  database-roles:
+    image: timescale/timescaledb:2.32.3-pg17
+    entrypoint: [/bin/sh, /roles.sh]
+    environment:
+      PGHOST: timescaledb
+      PGUSER: aton
+      PGDATABASE: aton
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:?rode npm run setup}
+      POSTGRES_PROCESSOR_PASSWORD: ${POSTGRES_PROCESSOR_PASSWORD:?rode npm run setup}
+      POSTGRES_API_PASSWORD: ${POSTGRES_API_PASSWORD:?rode npm run setup}
+      POSTGRES_EMQX_PASSWORD: ${POSTGRES_EMQX_PASSWORD:?rode npm run setup}
+      POSTGRES_MONITOR_PASSWORD: ${POSTGRES_MONITOR_PASSWORD:?rode npm run setup}
+      POSTGRES_RELAY_PASSWORD: ${POSTGRES_RELAY_PASSWORD:?rode npm run setup}
+    volumes: ["./infrastructure/databases/roles.sh:/roles.sh:ro"]
+    depends_on:
+      timescaledb: { condition: service_healthy }
 
   migrate:
     image: migrate/migrate:v4.20.1
@@ -36,7 +51,7 @@ services:
       - up
     volumes: ["./infrastructure/databases/migrations:/migrations:ro"]
     depends_on:
-      timescaledb: { condition: service_healthy }
+      database-roles: { condition: service_completed_successfully }
 
   redpanda:
     image: redpandadata/redpanda:v26.3.2
@@ -71,12 +86,17 @@ services:
   emqx:
     image: emqx/emqx:6.3.4
     restart: unless-stopped
+    # A parada limpa leva cerca de 5 s; o prazo padrão a interromperia.
+    stop_grace_period: 60s
     environment:
       EMQX_NODE__NAME: emqx@127.0.0.1
       EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DASHBOARD_PASSWORD:?rode npm run setup}
+      EMQX_AUTHENTICATION__2__PASSWORD: ${POSTGRES_EMQX_PASSWORD:?rode npm run setup}
     configs:
       - source: mqtt-users
         target: /opt/emqx/etc/aton-users.csv
+      - source: emqx-api-keys
+        target: /opt/emqx/etc/aton-api-keys
     ports:
       - "127.0.0.1:${MQTT_PORT:-1883}:1883"
       - "127.0.0.1:${EMQX_DASHBOARD_PORT:-18083}:18083"
@@ -88,6 +108,74 @@ services:
       interval: 5s
       timeout: 10s
       retries: 30
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    restart: unless-stopped
+    command: [start-dev, --import-realm]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?rode npm run setup}
+      KEYCLOAK_DEMO_PASSWORD: ${KEYCLOAK_DEMO_PASSWORD:?rode npm run setup}
+      WEB_PORT: ${WEB_PORT:-3000}
+      # O endereço que o navegador usa é o que vai no token. Entre containers, a API
+      # busca as chaves pelo nome do serviço.
+      KC_HOSTNAME: http://127.0.0.1:${KEYCLOAK_PORT:-8081}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports: ["127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"]
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./infrastructure/identity/aton-realm.json:/opt/keycloak/data/import/aton-realm.json:ro
+    healthcheck:
+      # A imagem não tem curl nem wget.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  api:
+    <<: *service
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://aton_api:${POSTGRES_API_PASSWORD:?rode npm run setup}@timescaledb:5432/aton
+      OIDC_ISSUER: http://127.0.0.1:${KEYCLOAK_PORT:-8081}/realms/aton
+      OIDC_JWKS_URL: http://keycloak:8080/realms/aton/protocol/openid-connect/certs
+      EMQX_API_URL: http://emqx:18083
+      EMQX_API_KEY: aton-api
+      EMQX_API_SECRET: ${EMQX_API_PASSWORD:?rode npm run setup}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8080"
+      - "127.0.0.1:${API_OPS_PORT:-9103}:9090"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      keycloak: { condition: service_healthy }
+
+  web:
+    <<: *service
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      WEB_URL: http://127.0.0.1:${WEB_PORT:-3000}
+      API_URL: http://api:8080
+      OIDC_ISSUER: http://127.0.0.1:${KEYCLOAK_PORT:-8081}/realms/aton
+      OIDC_ISSUER_INTERNAL: http://keycloak:8080/realms/aton
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
 
   telemetry-ingestion:
     <<: *service
@@ -121,6 +209,43 @@ services:
       migrate: { condition: service_completed_successfully }
       create-topics: { condition: service_completed_successfully }
 
+  # Processadores adicionais, no mesmo consumer group. Não publicam porta, que só
+  # comportaria um deles.
+  telemetry-processor-replica:
+    extends: telemetry-processor
+    profiles: [scale]
+    ports: !reset []
+
+  alert-monitor:
+    <<: *service
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args: { SERVICE: alert-monitor }
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      KAFKA_BROKERS: redpanda:9092
+      DATABASE_URL: postgres://aton_monitor:${POSTGRES_MONITOR_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=disable
+      SCAN_INTERVAL: ${ALERT_SCAN_INTERVAL:-5s}
+      RESOLVE_AFTER: ${ALERT_RESOLVE_AFTER:-60s}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      create-topics: { condition: service_completed_successfully }
+
+  outbox-relay:
+    <<: *service
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args: { SERVICE: outbox-relay }
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      KAFKA_BROKERS: redpanda:9092
+      DATABASE_URL: postgres://aton_relay:${POSTGRES_RELAY_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=disable
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      create-topics: { condition: service_completed_successfully }
+
   dlq-replay:
     <<: *service
     restart: "no"
@@ -147,7 +272,11 @@ configs:
     content: |
       user_id,password,is_superuser
       ingestion,${MQTT_INGESTION_PASSWORD:?rode npm run setup},false
+  emqx-api-keys:
+    content: |
+      aton-api:${EMQX_API_PASSWORD:?rode npm run setup}:administrator
 
 volumes:
   timescaledb-data:
   redpanda-data:
+  keycloak-data:

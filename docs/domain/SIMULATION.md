@@ -69,6 +69,25 @@ Os quatro últimos são falhas do equipamento ou da conexão e aceitam `asset_id
 `probability`. Eles são aplicados depois da física: o mesmo cenário sem falhas
 mostra o que de fato ocorreu.
 
+## Simulação contínua
+
+`--live` recalcula a instalação desde o início do cenário, sem enviar o que é mais
+antigo que `--history-hours` (24 por padrão), e depois segue o relógio. SOC,
+desgaste e energia acumulada continuam de onde estavam, e o que já tinha sido
+enviado é reconhecido como reenvio.
+
+Sem `--live`, os cenários começam em 15 de janeiro de 2026. A plataforma apaga leituras
+com mais de 1 ano, então, a partir de janeiro de 2027, use `--live` ou um `--start` mais
+recente para que elas permaneçam.
+
+Se ficar parada por mais tempo que o histórico pedido, sobra um buraco na série;
+aumente `--history-hours` para cobri-lo. O recálculo de quase um ano levou 6
+segundos, ou 40 em cenários com falhas de equipamento.
+
+Os `events` contam a partir do início do cenário e normalmente já passaram. Para
+vê-los ao vivo, use `--start` com um horário recente, com fuso. Isso inicia outra
+série: use também outra `--organization`.
+
 ## Reprodutibilidade
 
 A mesma configuração gera as mesmas mensagens, inclusive os `event_id`. Cada

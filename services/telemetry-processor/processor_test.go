@@ -151,6 +151,22 @@ func TestShutdownDuringOutageReturnsError(t *testing.T) {
 	}
 }
 
+func TestLatestKeepsTheNewestReadingOfEachAsset(t *testing.T) {
+	base := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)
+	event := func(asset, id string, minute int) reading {
+		return reading{event: telemetry.Event{
+			AssetID: asset, EventID: id, EventType: telemetry.TypeBattery,
+			OccurredAt: base.Add(time.Duration(minute) * time.Minute),
+		}}
+	}
+	got := latest([]reading{
+		event("b", "1", 5), event("a", "2", 9), event("a", "4", 10), event("a", "3", 10), event("a", "9", 1),
+	})
+	if len(got) != 2 || got[0].EventID != "4" || got[1].EventID != "1" {
+		t.Errorf("got %+v", got)
+	}
+}
+
 func TestBackoffIsBounded(t *testing.T) {
 	for attempt := range 100 {
 		if wait := exponentialBackoff(attempt); wait < 50*time.Millisecond || wait > 10*time.Second {

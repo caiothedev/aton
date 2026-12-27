@@ -8,7 +8,7 @@ O fluxo precisa de retenção, replay, ordem por equipamento e consumers indepen
 
 ## Decisão
 
-Redpanda, pela API do Kafka. Chave `organization/site/asset`. Localmente: 6 partições em `telemetry.validated`, 1 em `telemetry.rejected` e na DLQ, replicação 1, retenção de 7 dias (30 na DLQ). Criação automática de tópicos desligada.
+Redpanda, pela API do Kafka. Chave `organization/site/asset`. Localmente: 6 partições em `telemetry.validated`, 1 em `telemetry.rejected` e na DLQ, replicação 1, retenção de 7 dias (30 na DLQ). `alert.events` tem 3 partições e 30 dias. Criação automática de tópicos desligada.
 
 ## Alternativas
 

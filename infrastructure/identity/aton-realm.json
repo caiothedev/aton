@@ -1,0 +1,104 @@
+{
+  "realm": "aton",
+  "enabled": true,
+  "displayName": "Aton (local)",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["pt-BR"],
+  "defaultLocale": "pt-BR",
+  "clients": [
+    {
+      "clientId": "aton-web",
+      "name": "Dashboard web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://127.0.0.1:${WEB_PORT}/*"],
+      "webOrigins": ["+"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "aton-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "aton-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "aton-local",
+      "name": "Linha de comando e testes, só no ambiente local",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "aton-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "aton-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "5f0c1a52-6f0e-4d0b-9a53-0a7e5d1c0001",
+      "username": "ana",
+      "enabled": true,
+      "email": "ana@example.com",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Demonstração",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_DEMO_PASSWORD}"
+        }
+      ]
+    },
+    {
+      "id": "5f0c1a52-6f0e-4d0b-9a53-0a7e5d1c0002",
+      "username": "bruno",
+      "enabled": true,
+      "email": "bruno@example.com",
+      "emailVerified": true,
+      "firstName": "Bruno",
+      "lastName": "Demonstração",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_DEMO_PASSWORD}"
+        }
+      ]
+    },
+    {
+      "id": "5f0c1a52-6f0e-4d0b-9a53-0a7e5d1c0003",
+      "username": "carla",
+      "enabled": true,
+      "email": "carla@example.com",
+      "emailVerified": true,
+      "firstName": "Carla",
+      "lastName": "Demonstração",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_DEMO_PASSWORD}"
+        }
+      ]
+    }
+  ]
+}

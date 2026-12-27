@@ -12,7 +12,12 @@ Sinal: `aton_processor_consumer_lag` cresce sem voltar.
       quando ele volta; nada foi perdido.
     - `dead_letter`: o Redpanda não aceita escrita.
 2. Sem repetições, a carga passou da capacidade. O consumo aceita até 6
-   processadores, o número de partições.
+   processadores, o número de partições. Réplicas não publicam porta, mas o lag
+   em `:9102` é o do grupo inteiro. Para acrescentar duas:
+
+```sh
+docker compose up -d --no-recreate --scale telemetry-processor-replica=2 telemetry-processor-replica
+```
 
 ```sh
 docker compose logs --tail 50 telemetry-processor
@@ -57,6 +62,80 @@ npm run devices revoke org_001/site_001/battery_001
 ```
 
 Os dois derrubam a conexão aberta. Um equipamento revogado volta com `rotate`.
+A senha antiga deixa de valer na hora.
+
+Se o EMQX não confirmar a queda da conexão, a API responde `"disconnected": false` e o
+comando avisa; repita a operação. Quem mudou o quê fica em
+`/organizations/{id}/audit-events`.
+
+## Equipamentos sem conseguir conectar
+
+O EMQX confere as credenciais no banco. Com ele fora do ar, quem já está conectado
+continua, a ingestão também, mas novas conexões são recusadas até ele voltar. Depois
+disso, o EMQX ainda pode recusá-las por até uns 20 segundos.
+
+## Organização sem proprietário
+
+A migração cria uma organização sem membros para a telemetria anterior ao cadastro, e
+ninguém consegue assumi-la pela API. No ambiente local:
+
+```sh
+npm run organization:adopt org_001 ana
+```
+
+## Login ou API indisponível
+
+- **`401 invalid_token`:** o token venceu, ou o endereço do Keycloak mudou e o emissor
+  deixou de conferir.
+- **`503 identity_unavailable`:** a API não conseguiu ler as chaves do Keycloak.
+- **`503 unavailable`:** o banco não responde; a API se recupera sozinha.
+
+O `request_id` da resposta localiza a requisição em `docker compose logs api`.
+
+O realm só é importado quando ainda não existe. Para aplicar uma mudança em
+`infrastructure/identity/aton-realm.json`, recrie o Keycloak do zero. Isso apaga os
+usuários criados nele, menos os de demonstração:
+
+```sh
+docker compose rm -sf keycloak
+docker volume rm aton_keycloak-data
+npm run dev:up
+```
+
+## Tempo real atrasado
+
+Se os dados chegam só a cada 10 segundos, a API perdeu a conexão que ouve o banco. Ela
+tenta de novo a cada segundo e registra `change feed interrupted` em
+`docker compose logs api`. O erro `429 too_many_streams` indica o limite de conexões; a
+métrica `aton_api_streams_open` mostra quantas há.
+
+## Alertas ou eventos parados
+
+Se o `alert-monitor` parar, nenhum alerta abre nem se resolve até ele voltar. Se for o
+`outbox-relay` ou o Redpanda, os alertas continuam, e os eventos esperam no banco. Os dois
+se recuperam sozinhos.
+
+```sh
+docker compose logs --tail 50 alert-monitor outbox-relay
+docker compose exec timescaledb psql -U aton -d aton -c "SELECT count(*), min(created_at) FROM outbox"
+```
+
+As métricas `aton_alerts_last_scan_timestamp_seconds` e
+`aton_outbox_oldest_message_age_seconds` mostram o atraso de cada um, em `/metrics`:
+
+```sh
+docker compose exec alert-monitor wget -qO- http://127.0.0.1:8080/metrics
+```
+
+## Compressão, agregados ou retenção parados
+
+Rodam como tarefas do próprio banco. Para ver a última execução de cada uma:
+
+```sh
+docker compose exec timescaledb psql -U aton -d aton -c "SELECT j.job_id, j.application_name, s.last_run_status, s.next_start FROM timescaledb_information.jobs j JOIN timescaledb_information.job_stats s USING (job_id) WHERE job_id >= 1000"
+```
+
+Para rodar uma agora, use `CALL run_job(<job_id>)`; o erro aparece na tela.
 
 ## Reprocessar o histórico
 
@@ -73,5 +152,6 @@ O banco ignora o que já tem.
 ## EMQX reiniciado ou recriado
 
 - **Reiniciado:** perde as mensagens que ainda não tinha entregado à ingestão.
-- **Recriado** (`dev:down` e `dev:up`): perde também os cadastros. `npm run simulate` refaz os do cenário com as mesmas senhas; para outros, use
-  `npm run devices add <org/site/asset>`.
+- **Recriado** (`dev:down` e `dev:up`): o mesmo.
+
+Cadastros e credenciais ficam no banco, então nada precisa ser refeito.

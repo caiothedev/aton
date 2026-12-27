@@ -1,0 +1,52 @@
+import { createRemoteJWKSet } from "jose"
+import { buildApp } from "./app.ts"
+import { tokenVerifier } from "./auth.ts"
+import { emqxBroker } from "./broker.ts"
+import { changeFeed } from "./changes.ts"
+import { loadConfig } from "./config.ts"
+import { connect } from "./database.ts"
+import { operationsServer } from "./metrics.ts"
+
+const config = loadConfig(process.env)
+const database = connect(config.databaseUrl, (error) =>
+    app.log.warn({ err: error }, "idle database connection lost"),
+)
+const changes = changeFeed(config.databaseUrl, (error) =>
+    app.log.warn({ err: error }, "change feed interrupted"),
+)
+const app = await buildApp({
+    database,
+    changes,
+    verify: tokenVerifier({
+        issuer: config.issuer,
+        audience: config.audience,
+        keys: createRemoteJWKSet(new URL(config.jwksUrl)),
+    }),
+    broker: emqxBroker(config.broker),
+    // Mesmo formato dos serviços em Go.
+    logger: {
+        level: config.logLevel,
+        base: { service: "api", environment: config.environment },
+        timestamp: () => `,"time":"${new Date().toISOString()}"`,
+        formatters: { level: (label) => ({ level: label.toUpperCase() }) },
+    },
+})
+const operations = operationsServer(database.ping, (error) =>
+    app.log.warn({ err: error }, "readiness check failed"),
+)
+
+for (const signal of ["SIGINT", "SIGTERM"] as const)
+    process.once(signal, async () => {
+        app.log.info("shutting down")
+        // Termina as requisições em andamento antes de fechar o banco. Clientes que
+        // não leem ou só mantêm a conexão aberta não podem segurar o encerramento.
+        setTimeout(() => app.server.closeAllConnections(), 8_000).unref()
+        await app.close()
+        operations.close()
+        await changes.close()
+        await database.close()
+    })
+
+operations.listen(config.opsPort, "0.0.0.0")
+changes.start()
+await app.listen({ port: config.port, host: "0.0.0.0" })

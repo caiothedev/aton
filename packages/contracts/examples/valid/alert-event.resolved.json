@@ -1,0 +1,24 @@
+{
+  "event_id": "0194a8f1-0000-7000-8000-0000000000a1",
+  "event_type": "alert.resolved",
+  "schema_version": 1,
+  "occurred_at": "2026-12-26T14:05:00.000000Z",
+  "organization_id": "org_001",
+  "site_id": "site_001",
+  "asset_id": "battery_001",
+  "correlation_id": "0194a8f1-0000-7000-8000-0000000000b1",
+  "payload": {
+    "alert_id": "0194a8f1-0000-7000-8000-0000000000b1",
+    "rule": "communication_lost",
+    "severity": "warning",
+    "status": "resolved",
+    "opened_at": "2026-12-26T14:00:00.000000Z",
+    "details": {
+      "last_reading_at": "2026-12-26T13:54:00.000000Z",
+      "stale_after_seconds": 300
+    },
+    "acknowledged_at": "2026-12-26T14:02:00.000000Z",
+    "acknowledged_by": "0194a8f1-0000-7000-8000-0000000000c1",
+    "resolved_at": "2026-12-26T14:05:00.000000Z"
+  }
+}

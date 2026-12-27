@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aton.dev/alert-event.v1.schema.json",
+  "title": "Alert event",
+  "description": "State change of an alert, on the alert.events topic.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "schema_version",
+    "occurred_at",
+    "organization_id",
+    "site_id",
+    "asset_id",
+    "correlation_id",
+    "payload"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique per transition. A republished event keeps the same value."
+    },
+    "event_type": {
+      "enum": ["alert.opened", "alert.acknowledged", "alert.resolved"]
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "When the transition happened, in UTC."
+    },
+    "organization_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "site_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "asset_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "correlation_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The alert ID, shared by all its events."
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alert_id",
+        "rule",
+        "severity",
+        "status",
+        "opened_at",
+        "details"
+      ],
+      "properties": {
+        "alert_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "rule": {
+          "enum": [
+            "communication_lost",
+            "invalid_readings",
+            "soc_out_of_range",
+            "temperature_out_of_range"
+          ]
+        },
+        "severity": {
+          "enum": ["info", "warning", "critical"]
+        },
+        "status": {
+          "enum": ["open", "acknowledged", "resolved"],
+          "description": "State right after this transition."
+        },
+        "opened_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "acknowledged_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "acknowledged_by": {
+          "type": "string",
+          "format": "uuid",
+          "description": "User ID."
+        },
+        "resolved_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What was observed when the alert was opened.",
+          "properties": {
+            "last_reading_at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "stale_after_seconds": {
+              "type": "integer"
+            },
+            "soc_percent": {
+              "type": "number"
+            },
+            "min_soc_percent": {
+              "type": "number"
+            },
+            "max_soc_percent": {
+              "type": "number"
+            },
+            "temperature_c": {
+              "type": "number"
+            },
+            "min_temperature_c": {
+              "type": "number"
+            },
+            "max_temperature_c": {
+              "type": "number"
+            },
+            "rejected_at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "const": "alert.acknowledged"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["acknowledged_at"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "const": "alert.resolved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["resolved_at"]
+          }
+        }
+      }
+    }
+  ]
+}

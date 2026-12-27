@@ -8,7 +8,7 @@ Dispositivos de energia têm conexão instável e pouca capacidade. MQTT é o pr
 
 ## Decisão
 
-EMQX com MQTT 3.1.1 e QoS 1. Tópico `aton/v1/{organization}/{site}/{asset}/telemetry`, de onde sai a identidade do equipamento, para que a ACL do broker valha também para os dados. Autenticação por senha e ACL que nega por padrão.
+EMQX com QoS 1. O broker aceita MQTT 3.1.1 e 5: a ingestão usa 3.1.1, por causa do cliente Go, e o simulador usa 5, que informa ao equipamento quando uma publicação é recusada. Tópico `aton/v1/{organization}/{site}/{asset}/telemetry`, de onde sai a identidade do equipamento, para que a ACL do broker valha também para os dados. Autenticação por senha e ACL que nega por padrão.
 
 ## Alternativas
 

@@ -1,0 +1,23 @@
+{
+  "event_id": "0194a8f1-0000-7000-8000-0000000000a1",
+  "event_type": "alert.acknowledged",
+  "schema_version": 1,
+  "occurred_at": "2026-12-26T14:05:00.000000Z",
+  "organization_id": "org_001",
+  "site_id": "site_001",
+  "asset_id": "battery_001",
+  "correlation_id": "0194a8f1-0000-7000-8000-0000000000b1",
+  "payload": {
+    "alert_id": "0194a8f1-0000-7000-8000-0000000000b1",
+    "rule": "temperature_out_of_range",
+    "severity": "critical",
+    "status": "acknowledged",
+    "opened_at": "2026-12-26T14:00:00.000000Z",
+    "details": {
+      "temperature_c": 52.1,
+      "max_temperature_c": 45
+    },
+    "acknowledged_at": "2026-12-26T14:02:00.000000Z",
+    "acknowledged_by": "0194a8f1-0000-7000-8000-0000000000c1"
+  }
+}

@@ -1,0 +1,30 @@
+.banner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-6);
+    padding: var(--space-3);
+    border-radius: var(--radius-panel);
+    background: var(--color-warning-bg);
+}
+
+.banner svg {
+    flex: none;
+    color: var(--color-warning);
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 var(--space-8);
+}
+
+.columns h2:focus {
+    outline: none;
+}
+
+@media (min-width: 1200px) {
+    .columns {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+}

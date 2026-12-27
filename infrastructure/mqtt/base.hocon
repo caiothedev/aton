@@ -27,6 +27,11 @@ force_shutdown {
     max_mailbox_size = 100000
 }
 
+# O cache aceitaria uma senha trocada ou revogada por até um minuto.
+authentication_settings.node_cache.enable = false
+
+# A ingestão fica no broker, para não depender do banco. Os equipamentos são os
+# cadastrados pela API.
 authentication = [
     {
         mechanism = password_based
@@ -35,6 +40,16 @@ authentication = [
         password_hash_algorithm {name = sha256, salt_position = suffix}
         bootstrap_file = "/opt/emqx/etc/aton-users.csv"
         bootstrap_type = plain
+    }
+    {
+        mechanism = password_based
+        backend = postgresql
+        server = "timescaledb:5432"
+        database = aton
+        username = aton_emqx
+        # A senha vem de EMQX_AUTHENTICATION__2__PASSWORD, no Compose.
+        query = "SELECT password_hash, salt FROM device_credentials WHERE username = ${username} AND revoked_at IS NULL LIMIT 1"
+        password_hash_algorithm {name = sha256, salt_position = suffix}
     }
 ]
 
@@ -46,6 +61,8 @@ authorization {
     ]
 }
 
-# Painel e API de administração, usados para cadastrar equipamentos. Esta versão
-# não os abre sem um listener explícito. O Compose publica só em 127.0.0.1.
+# Chave com que a API derruba a conexão de quem perdeu a credencial.
+api_key.bootstrap_file = "/opt/emqx/etc/aton-api-keys"
+
+# Painel e API de administração. Esta versão não os abre sem um listener explícito. O Compose publica só em 127.0.0.1.
 dashboard.listeners.http.bind = 18083

@@ -1232,6 +1232,10 @@ consistência dos dados.
 -   System Health.
 -   Atualizações em tempo real.
 
+**Escopo decidido em 27/12/2026:** a Saúde do sistema mostra só se cada
+serviço responde; latência e filas ficam para a Fase 7. Planos de energia
+entram no menu na Fase 6.
+
 **Entrega:** dashboard operacional conectado aos serviços.
 
 **Critério de aceite:** indicadores exibem dados reais do simulador,

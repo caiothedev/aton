@@ -139,7 +139,7 @@ func TestRejections(t *testing.T) {
 			h, producer, _ := setup(t)
 			message := &fakeMessage{topic: c.topic, payload: []byte(c.body)}
 			h.handle(nil, message)
-			var got rejection
+			var got telemetry.Rejection
 			if err := json.Unmarshal(producer.record.Value, &got); err != nil {
 				t.Fatal(err)
 			}
