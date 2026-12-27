@@ -5,7 +5,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
 RUN npm ci --workspace @aton/web --include-workspace-root=false --ignore-scripts --no-audit --no-fund
-COPY apps/web/next.config.ts apps/web/tsconfig.json apps/web/
+COPY apps/web/next.config.ts apps/web/postcss.config.mjs apps/web/tsconfig.json apps/web/
 COPY apps/web/src apps/web/src
 RUN npm run build --workspace @aton/web
 

@@ -1,23 +1,15 @@
 import type { Metadata } from "next"
-import { BarChart } from "../../../../../../components/bar-chart.tsx"
-import {
-    EnergyPage,
-    Section,
-    Stats,
-} from "../../../../../../components/energy.tsx"
-import { LineChart } from "../../../../../../components/line-chart.tsx"
-import type { PeriodKind } from "../../../../../../lib/period.ts"
-import {
-    anyData,
-    assetLabel,
-    energyStat,
-} from "../../../../../../lib/summary.ts"
+import { BarChart } from "@/_components/ui/charts/bar-chart.tsx"
+import { EnergyPage, Section, Stats } from "@/_components/ui/energy/energy.tsx"
+import { LineChart } from "@/_components/ui/charts/line-chart.tsx"
+import type { PeriodKind } from "@/_lib/energy/period.ts"
+import { anyData, assetLabel, energyStat } from "@/_lib/energy/summary.ts"
 import {
     loadBars,
     loadLines,
     openPage,
     type EnergyPageProps,
-} from "../../../../../../server/energy.ts"
+} from "@/_server/energy.ts"
 
 export const metadata: Metadata = { title: "Rede elétrica" }
 

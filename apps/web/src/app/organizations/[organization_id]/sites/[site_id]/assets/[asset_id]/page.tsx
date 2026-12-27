@@ -2,29 +2,22 @@ import type { Metadata } from "next"
 import {
     CredentialActions,
     EditAsset,
-} from "../../../../../../../components/asset-forms.tsx"
-import { Details } from "../../../../../../../components/details.tsx"
-import { Clock } from "../../../../../../../components/now.tsx"
-import {
-    PageHeader,
-    SimulatedLabel,
-} from "../../../../../../../components/page.tsx"
-import page from "../../../../../../../components/page.module.css"
+} from "@/_components/ui/forms/asset-forms.tsx"
+import { Details } from "@/_components/ui/common/details.tsx"
+import { Clock } from "@/_components/ui/common/now.tsx"
+import { PageHeader, SimulatedLabel } from "@/_components/ui/layout/page.tsx"
+import page from "@/_components/ui/layout/page.module.css"
 import {
     Activity,
     Freshness,
     Missing,
-} from "../../../../../../../components/reading.tsx"
-import {
-    FIELD_INFO,
-    FIELDS,
-    fieldText,
-} from "../../../../../../../lib/configuration.ts"
-import { CREDENTIAL } from "../../../../../../../lib/credential.ts"
-import { duration, siteDateTime } from "../../../../../../../lib/format.ts"
-import { canManage } from "../../../../../../../lib/roles.ts"
-import { ASSET_TYPES } from "../../../../../../../lib/state.ts"
-import { api } from "../../../../../../../server/api.ts"
+} from "@/_components/ui/monitoring/reading.tsx"
+import { FIELD_INFO, FIELDS, fieldText } from "@/_lib/assets/configuration.ts"
+import { CREDENTIAL } from "@/_lib/assets/credential.ts"
+import { duration, siteDateTime } from "@/_lib/shared/format.ts"
+import { canManage } from "@/_lib/organization/roles.ts"
+import { ASSET_TYPES } from "@/_lib/assets/state.ts"
+import { api } from "@/_server/api.ts"
 
 export const metadata: Metadata = { title: "Equipamento" }
 

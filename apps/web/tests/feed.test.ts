@@ -1,6 +1,6 @@
 import type { Alert, AssetState } from "@aton/api/schemas"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import { SiteFeed, type Source } from "../src/lib/feed.ts"
+import { SiteFeed, type Source } from "@/_lib/monitoring/feed.ts"
 
 class FakeSource implements Source {
     static all: FakeSource[] = []

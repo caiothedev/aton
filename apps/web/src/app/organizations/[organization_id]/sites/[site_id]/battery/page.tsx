@@ -4,17 +4,13 @@ import {
     Note,
     Section,
     Stats,
-} from "../../../../../../components/energy.tsx"
-import { LineChart } from "../../../../../../components/line-chart.tsx"
-import { celsius, percent, siteDateTime } from "../../../../../../lib/format.ts"
-import type { PeriodKind } from "../../../../../../lib/period.ts"
-import { extreme, type Point } from "../../../../../../lib/series.ts"
-import { anyData, assetLabel } from "../../../../../../lib/summary.ts"
-import {
-    loadLines,
-    openPage,
-    type EnergyPageProps,
-} from "../../../../../../server/energy.ts"
+} from "@/_components/ui/energy/energy.tsx"
+import { LineChart } from "@/_components/ui/charts/line-chart.tsx"
+import { celsius, percent, siteDateTime } from "@/_lib/shared/format.ts"
+import type { PeriodKind } from "@/_lib/energy/period.ts"
+import { extreme, type Point } from "@/_lib/energy/series.ts"
+import { anyData, assetLabel } from "@/_lib/energy/summary.ts"
+import { loadLines, openPage, type EnergyPageProps } from "@/_server/energy.ts"
 
 export const metadata: Metadata = { title: "Bateria" }
 

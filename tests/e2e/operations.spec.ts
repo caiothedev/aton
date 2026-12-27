@@ -188,11 +188,9 @@ test("cada papel vê só as ações que pode executar", async ({ page, browser }
     await expect(member).toContainText("Leitor")
     await expectAccessible(page)
 
-    const actions = carla
-        .getByRole("main")
-        .getByRole("button", {
-            name: /Cadastrar|Editar|credencial|Incluir|Trocar|Remover|Renomear|Reconhecer/,
-        })
+    const actions = carla.getByRole("main").getByRole("button", {
+        name: /Cadastrar|Editar|credencial|Incluir|Trocar|Remover|Renomear|Reconhecer/,
+    })
     for (const path of [
         settings,
         `${siteOf(project.name)}/settings`,

@@ -1,16 +1,16 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { CopyId } from "../../../../components/copy.tsx"
+import { CopyId } from "@/_components/ui/common/copy.tsx"
 import {
     AddMember,
     MemberActions,
     NewSite,
     RenameOrganization,
-} from "../../../../components/organization-forms.tsx"
-import { PageHeader, Table } from "../../../../components/page.tsx"
-import styles from "../../../../components/page.module.css"
-import { canManage, ROLES } from "../../../../lib/roles.ts"
-import { api } from "../../../../server/api.ts"
+} from "@/_components/ui/forms/organization-forms.tsx"
+import { PageHeader, Table } from "@/_components/ui/layout/page.tsx"
+import styles from "@/_components/ui/layout/page.module.css"
+import { canManage, ROLES } from "@/_lib/organization/roles.ts"
+import { api } from "@/_server/api.ts"
 
 export const metadata: Metadata = { title: "Organização" }
 

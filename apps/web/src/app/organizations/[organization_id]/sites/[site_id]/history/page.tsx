@@ -1,18 +1,14 @@
 import type { Metadata } from "next"
-import { BarChart } from "../../../../../../components/bar-chart.tsx"
+import { BarChart } from "@/_components/ui/charts/bar-chart.tsx"
 import {
     EnergyPage,
     Note,
     Section,
     Stats,
-} from "../../../../../../components/energy.tsx"
-import type { PeriodKind } from "../../../../../../lib/period.ts"
-import { anyData, energyStat } from "../../../../../../lib/summary.ts"
-import {
-    loadBars,
-    openPage,
-    type EnergyPageProps,
-} from "../../../../../../server/energy.ts"
+} from "@/_components/ui/energy/energy.tsx"
+import type { PeriodKind } from "@/_lib/energy/period.ts"
+import { anyData, energyStat } from "@/_lib/energy/summary.ts"
+import { loadBars, openPage, type EnergyPageProps } from "@/_server/energy.ts"
 
 export const metadata: Metadata = { title: "Histórico" }
 

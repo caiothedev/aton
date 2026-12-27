@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
-import button from "../../../components/button.module.css"
-import { Notice } from "../../../components/notice.tsx"
+import { buttonClass } from "@/_components/ui/common/button.tsx"
+import { Notice } from "@/_components/ui/layout/notice.tsx"
 
 export const metadata: Metadata = { title: "Falha ao entrar" }
 
@@ -20,10 +20,7 @@ export default async function LoginErrorPage(props: {
             title="Não foi possível entrar"
             action={
                 // Uma rota do servidor, não uma página: o Link tentaria pré-carregá-la.
-                <a
-                    href="/auth/login"
-                    className={`${button.button} ${button.primary}`}
-                >
+                <a href="/auth/login" className={buttonClass("primary")}>
                     Tentar novamente
                 </a>
             }

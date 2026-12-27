@@ -1,10 +1,10 @@
 import { expect, test } from "vitest"
-import { elapsed, kw, percent, siteTime } from "../src/lib/format.ts"
+import { elapsed, kw, percent, siteTime } from "@/_lib/shared/format.ts"
 import {
     describe as activity,
     freshnessText,
     statusAt,
-} from "../src/lib/state.ts"
+} from "@/_lib/assets/state.ts"
 
 const now = Date.parse("2026-01-15T17:02:00Z")
 const ago = (seconds: number) => new Date(now - seconds * 1000).toISOString()

@@ -286,12 +286,11 @@ Meta: WCAG 2.2 AA.
 
 ## 13. Tokens
 
-Fonte de verdade para o código. Componentes usam tokens, nunca valores soltos. Comece com este bloco no CSS global de `apps/web`; extraia para um pacote compartilhado quando o aplicativo mobile precisar dele.
+Fonte de verdade para o código. Componentes usam tokens, nunca valores soltos. Ficam no CSS global de `apps/web`, no `@theme` do Tailwind, que gera as classes (`bg-ink`, `rounded-control`); extraia para um pacote compartilhado quando o aplicativo mobile precisar dele.
 
 ```css
-:root {
-    color-scheme: light;
-
+/* Os tokens do Tailwind saem todos no CSS, porque os CSS Modules também os usam. */
+@theme static {
     --color-bg: #ffffff;
     --color-surface: #f7f8f9;
     --color-surface-strong: #f0f1f3;
@@ -315,6 +314,34 @@ Fonte de verdade para o código. Componentes usam tokens, nunca valores soltos. 
     /* --font-inter é definida pelo next/font */
     --font-sans: var(--font-inter), system-ui, sans-serif;
 
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+
+    --text-metric: 28px;
+    --text-metric--line-height: 32px;
+    --text-metric--letter-spacing: -0.02em;
+    --text-metric--font-weight: 600;
+    --text-label: 14px;
+    --text-label--line-height: 20px;
+    --text-label--font-weight: 500;
+    /* Sem peso: usa o do texto em volta. */
+    --text-caption: 12px;
+    --text-caption--line-height: 16px;
+
+    /* gap-2 são 8px: a mesma escala de --space-2. */
+    --spacing: 4px;
+    --breakpoint-md: 768px;
+    --breakpoint-lg: 1200px;
+
+    --radius-control: 6px;
+    --radius-panel: 10px;
+    --shadow-float: 0 8px 24px rgb(28 29 31 / 0.12);
+}
+
+:root {
+    color-scheme: light;
+
+    /* Para os CSS Modules, até a migração terminar. */
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
@@ -323,10 +350,6 @@ Fonte de verdade para o código. Componentes usam tokens, nunca valores soltos. 
     --space-8: 32px;
     --space-12: 48px;
     --space-16: 64px;
-
-    --radius-control: 6px;
-    --radius-panel: 10px;
-    --shadow-float: 0 8px 24px rgb(28 29 31 / 0.12);
 
     --duration-fast: 120ms;
     --duration-base: 180ms;

@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
-import { Notice } from "../../../../../components/notice.tsx"
-import { Clock } from "../../../../../components/now.tsx"
-import { Overview } from "../../../../../components/overview.tsx"
-import { canAcknowledge } from "../../../../../lib/roles.ts"
-import { api } from "../../../../../server/api.ts"
+import { Notice } from "@/_components/ui/layout/notice.tsx"
+import { Clock } from "@/_components/ui/common/now.tsx"
+import { Overview } from "@/_components/ui/monitoring/overview.tsx"
+import { canAcknowledge } from "@/_lib/organization/roles.ts"
+import { api } from "@/_server/api.ts"
 
 export const metadata: Metadata = { title: "Visão geral" }
 

@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation"
 import { startTransition } from "react"
-import button from "../../../components/button.module.css"
-import { Notice } from "../../../components/notice.tsx"
+import { Button } from "@/_components/ui/common/button.tsx"
+import { Notice } from "@/_components/ui/layout/notice.tsx"
 
 export default function ErrorPage({ reset }: { reset: () => void }) {
     const router = useRouter()
@@ -16,13 +16,9 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
         <Notice
             title="Não foi possível carregar os dados"
             action={
-                <button
-                    type="button"
-                    className={`${button.button} ${button.primary}`}
-                    onClick={retry}
-                >
+                <Button variant="primary" onClick={retry}>
                     Tentar novamente
-                </button>
+                </Button>
             }
         >
             <p>O serviço não respondeu. Nada foi alterado.</p>

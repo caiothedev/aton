@@ -1,6 +1,6 @@
 import Link from "next/link"
-import button from "../components/button.module.css"
-import { Notice } from "../components/notice.tsx"
+import { buttonClass } from "@/_components/ui/common/button.tsx"
+import { Notice } from "@/_components/ui/layout/notice.tsx"
 
 export default function NotFoundPage() {
     return (
@@ -8,10 +8,7 @@ export default function NotFoundPage() {
             standalone
             title="Página não encontrada"
             action={
-                <Link
-                    href="/"
-                    className={`${button.button} ${button.secondary}`}
-                >
+                <Link href="/" className={buttonClass("secondary")}>
                     Ir para o início
                 </Link>
             }

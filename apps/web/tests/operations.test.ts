@@ -1,18 +1,18 @@
 import type { AuditEvent, TariffPeriod } from "@aton/api/schemas"
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { checkConfiguration } from "../../api/src/configuration.ts"
-import { alertOutcome } from "../src/lib/alerts.ts"
-import { auditAction, auditChanges } from "../src/lib/audit.ts"
+import { alertOutcome } from "@/_lib/monitoring/alerts.ts"
+import { auditAction, auditChanges } from "@/_lib/organization/audit.ts"
 import {
     FIELD_INFO,
     FIELDS,
     readConfiguration,
     type ConfigurationField,
-} from "../src/lib/configuration.ts"
-import { canManageMember, grantable } from "../src/lib/roles.ts"
-import { send } from "../src/lib/send.ts"
-import { ASSET_TYPES } from "../src/lib/state.ts"
-import { dated, daysText, periodsProblem } from "../src/lib/tariff.ts"
+} from "@/_lib/assets/configuration.ts"
+import { canManageMember, grantable } from "@/_lib/organization/roles.ts"
+import { send } from "@/_lib/shared/send.ts"
+import { ASSET_TYPES } from "@/_lib/assets/state.ts"
+import { dated, daysText, periodsProblem } from "@/_lib/energy/tariff.ts"
 
 test("os limites de cada tipo são os que a API aceita", () => {
     const accepts = (type: string, field: string) => {

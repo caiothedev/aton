@@ -1,21 +1,16 @@
 import type { Metadata } from "next"
-import { Details } from "../../../../../../components/details.tsx"
-import { EditSite } from "../../../../../../components/organization-forms.tsx"
-import { PageHeader } from "../../../../../../components/page.tsx"
-import page from "../../../../../../components/page.module.css"
+import { Details } from "@/_components/ui/common/details.tsx"
+import { EditSite } from "@/_components/ui/forms/organization-forms.tsx"
+import { PageHeader } from "@/_components/ui/layout/page.tsx"
+import page from "@/_components/ui/layout/page.module.css"
 import {
     DeleteTariff,
     TariffDialog,
-} from "../../../../../../components/tariff-form.tsx"
-import { local } from "../../../../../../lib/period.ts"
-import { canManage } from "../../../../../../lib/roles.ts"
-import {
-    dated,
-    daysText,
-    plainDate,
-    priceText,
-} from "../../../../../../lib/tariff.ts"
-import { api } from "../../../../../../server/api.ts"
+} from "@/_components/ui/forms/tariff-form.tsx"
+import { local } from "@/_lib/energy/period.ts"
+import { canManage } from "@/_lib/organization/roles.ts"
+import { dated, daysText, plainDate, priceText } from "@/_lib/energy/tariff.ts"
+import { api } from "@/_server/api.ts"
 
 export const metadata: Metadata = { title: "Instalação" }
 

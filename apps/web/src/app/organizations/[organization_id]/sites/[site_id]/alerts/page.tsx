@@ -1,18 +1,15 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { AlertHistory } from "../../../../../../components/alert-history.tsx"
-import energy from "../../../../../../components/energy.module.css"
-import { Filters } from "../../../../../../components/filters.tsx"
-import { LiveAlerts } from "../../../../../../components/live-alerts.tsx"
-import { Clock } from "../../../../../../components/now.tsx"
-import {
-    PageHeader,
-    SimulatedLabel,
-} from "../../../../../../components/page.tsx"
-import page from "../../../../../../components/page.module.css"
-import { SEVERITY_LABEL } from "../../../../../../lib/alerts.ts"
-import { canAcknowledge } from "../../../../../../lib/roles.ts"
-import { api } from "../../../../../../server/api.ts"
+import { AlertHistory } from "@/_components/ui/monitoring/alert-history.tsx"
+import energy from "@/_components/ui/energy/energy.module.css"
+import { Filters } from "@/_components/ui/energy/filters.tsx"
+import { LiveAlerts } from "@/_components/ui/monitoring/live-alerts.tsx"
+import { Clock } from "@/_components/ui/common/now.tsx"
+import { PageHeader, SimulatedLabel } from "@/_components/ui/layout/page.tsx"
+import page from "@/_components/ui/layout/page.module.css"
+import { SEVERITY_LABEL } from "@/_lib/monitoring/alerts.ts"
+import { canAcknowledge } from "@/_lib/organization/roles.ts"
+import { api } from "@/_server/api.ts"
 
 export const metadata: Metadata = { title: "Alertas" }
 

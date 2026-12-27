@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server"
-import { config } from "../../../../server/config.ts"
-import { apiPath, isSameOrigin } from "../../../../server/requests.ts"
-import { SESSION_COOKIE, sessions } from "../../../../server/session.ts"
-import { stopping } from "../../../../server/stopping.ts"
+import { config } from "@/_server/config.ts"
+import { apiPath, isSameOrigin } from "@/_server/requests.ts"
+import { SESSION_COOKIE, sessions } from "@/_server/session.ts"
+import { stopping } from "@/_server/stopping.ts"
 
 const HEADERS_TIMEOUT_MS = 15_000
 

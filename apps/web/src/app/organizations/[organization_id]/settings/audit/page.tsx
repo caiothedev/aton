@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { PageHeader } from "../../../../../components/page.tsx"
-import page from "../../../../../components/page.module.css"
-import { auditAction, auditChanges } from "../../../../../lib/audit.ts"
-import { siteDateTime } from "../../../../../lib/format.ts"
-import { canManage } from "../../../../../lib/roles.ts"
-import { api } from "../../../../../server/api.ts"
+import { PageHeader } from "@/_components/ui/layout/page.tsx"
+import page from "@/_components/ui/layout/page.module.css"
+import { auditAction, auditChanges } from "@/_lib/organization/audit.ts"
+import { siteDateTime } from "@/_lib/shared/format.ts"
+import { canManage } from "@/_lib/organization/roles.ts"
+import { api } from "@/_server/api.ts"
 
 export const metadata: Metadata = { title: "Alterações" }
 

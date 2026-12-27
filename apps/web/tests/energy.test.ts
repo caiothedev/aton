@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { parsePeriod, periodText, startOf } from "../src/lib/period.ts"
+import { parsePeriod, periodText, startOf } from "@/_lib/energy/period.ts"
 import {
     energyBuckets,
     extreme,
@@ -8,8 +8,8 @@ import {
     readingPoints,
     sumPoints,
     total,
-} from "../src/lib/series.ts"
-import { timeTicks } from "../src/lib/ticks.ts"
+} from "@/_lib/energy/series.ts"
+import { timeTicks } from "@/_lib/energy/ticks.ts"
 
 const zone = "America/Sao_Paulo"
 const at = (text: string) => Date.parse(text)

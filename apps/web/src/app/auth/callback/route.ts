@@ -1,14 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { config } from "../../../server/config.ts"
-import { finishLogin, type LoginAttempt } from "../../../server/oidc.ts"
-import { safeReturnTo } from "../../../server/requests.ts"
+import { config } from "@/_server/config.ts"
+import { finishLogin, type LoginAttempt } from "@/_server/oidc.ts"
+import { safeReturnTo } from "@/_server/requests.ts"
 import {
     loginCookie,
     loginCookieOptions,
     SESSION_COOKIE,
     sessionCookie,
     sessions,
-} from "../../../server/session.ts"
+} from "@/_server/session.ts"
 
 export async function GET(request: NextRequest) {
     const { webUrl } = config()

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { NextResponse, type NextRequest } from "next/server"
-import { config as settings } from "./server/config.ts"
+import { config as settings } from "./_server/config.ts"
 
 /** Diz às páginas em que endereço estão, para voltarem a ele depois do login. */
 export const PATH_HEADER = "x-aton-path"

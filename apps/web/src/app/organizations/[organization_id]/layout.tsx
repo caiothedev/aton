@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
-import { Shell } from "../../../components/shell.tsx"
-import { api } from "../../../server/api.ts"
+import { Shell } from "@/_components/ui/layout/shell.tsx"
+import { api } from "@/_server/api.ts"
 
 export default async function OrganizationLayout(props: {
     children: ReactNode

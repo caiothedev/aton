@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { config } from "../../../server/config.ts"
-import { startLogin } from "../../../server/oidc.ts"
-import { safeReturnTo } from "../../../server/requests.ts"
-import { loginCookie, loginCookieOptions } from "../../../server/session.ts"
+import { config } from "@/_server/config.ts"
+import { startLogin } from "@/_server/oidc.ts"
+import { safeReturnTo } from "@/_server/requests.ts"
+import { loginCookie, loginCookieOptions } from "@/_server/session.ts"
 
 export async function GET(request: NextRequest) {
     const { webUrl } = config()

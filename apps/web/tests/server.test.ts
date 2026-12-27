@@ -1,11 +1,7 @@
 import { describe, expect, test, vi } from "vitest"
-import { loadConfig } from "../src/server/config.ts"
-import { apiPath, isSameOrigin, safeReturnTo } from "../src/server/requests.ts"
-import {
-    SessionEnded,
-    SessionStore,
-    type Tokens,
-} from "../src/server/sessions.ts"
+import { loadConfig } from "@/_server/config.ts"
+import { apiPath, isSameOrigin, safeReturnTo } from "@/_server/requests.ts"
+import { SessionEnded, SessionStore, type Tokens } from "@/_server/sessions.ts"
 
 const MINUTE = 60_000
 const web = new URL("http://127.0.0.1:3000")

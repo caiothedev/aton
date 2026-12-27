@@ -1,12 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { config } from "../../../server/config.ts"
-import { logoutUrl } from "../../../server/oidc.ts"
-import { isSameOrigin } from "../../../server/requests.ts"
-import {
-    SESSION_COOKIE,
-    sessionCookie,
-    sessions,
-} from "../../../server/session.ts"
+import { config } from "@/_server/config.ts"
+import { logoutUrl } from "@/_server/oidc.ts"
+import { isSameOrigin } from "@/_server/requests.ts"
+import { SESSION_COOKIE, sessionCookie, sessions } from "@/_server/session.ts"
 
 export async function POST(request: NextRequest) {
     const { webUrl } = config()

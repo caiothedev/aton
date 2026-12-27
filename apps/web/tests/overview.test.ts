@@ -1,7 +1,7 @@
 import type { Alert, AssetState } from "@aton/api/schemas"
 import { describe, expect, test } from "vitest"
-import { alertStatus, alertText, pending } from "../src/lib/alerts.ts"
-import { direction, flows, sentence } from "../src/lib/flow.ts"
+import { alertStatus, alertText, pending } from "@/_lib/monitoring/alerts.ts"
+import { direction, flows, sentence } from "@/_lib/monitoring/flow.ts"
 
 const source = (
     type: AssetState["type"],

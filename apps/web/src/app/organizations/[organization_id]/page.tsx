@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { Notice } from "../../../components/notice.tsx"
-import { api } from "../../../server/api.ts"
+import { Notice } from "@/_components/ui/layout/notice.tsx"
+import { api } from "@/_server/api.ts"
 
 export default async function OrganizationPage(props: {
     params: Promise<{ organization_id: string }>
