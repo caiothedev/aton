@@ -1,7 +1,7 @@
 import { errors, jwtVerify, type JWTVerifyGetKey } from "jose"
 import { ApiError } from "./errors.ts"
 
-/** Quem o provedor OIDC diz que está fazendo a requisição. */
+/** Quem o access token diz que está fazendo a requisição. */
 export interface Identity {
     issuer: string
     subject: string
@@ -57,11 +57,11 @@ export function tokenVerifier(options: {
                     "invalid_token",
                     "Access token inválido ou vencido",
                 )
-            // As chaves do provedor não puderam ser lidas; o token pode ser bom.
+            // As chaves não puderam ser lidas do banco; o token pode ser bom.
             throw new ApiError(
                 503,
                 "identity_unavailable",
-                "Provedor de identidade indisponível",
+                "Não foi possível verificar o access token; tente novamente",
             )
         }
     }

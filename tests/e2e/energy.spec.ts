@@ -43,6 +43,8 @@ test("o gráfico é lido pelo teclado, pelo ponteiro e em tabela", async ({
     // Antes de a página ficar interativa, o foco não mostra nada.
     await expect(async () => {
         await soc.blur()
+        // Depois do clique em "Entrar", o foco só aparece se houver uma tecla.
+        await page.keyboard.press("Tab")
         await soc.focus()
         await expect(soc.getByText(/\d%$/)).toHaveCount(1, { timeout: 500 })
     }).toPass()

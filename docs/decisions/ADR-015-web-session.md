@@ -1,6 +1,6 @@
 # ADR-015: Sessão do dashboard no servidor
 
-**Estado:** aceita e implementada em 2026-12-27
+**Estado:** aceita e implementada em 2026-12-27. O [ADR-017](ADR-017-own-accounts.md) trocou o provedor OIDC por contas próprias; a sessão no servidor continua como descrita aqui.
 
 ## Contexto
 

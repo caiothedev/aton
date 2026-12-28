@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Aton",
+    "slug": "aton",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#ffffff",
+    "icon": "./assets/icon.png",
+    "ios": { "bundleIdentifier": "com.aton.mobile", "supportsTablet": true },
+    "android": { "package": "com.aton.mobile" },
+    "plugins": ["expo-font", "expo-status-bar"]
+  }
+}

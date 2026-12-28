@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto"
 import { NextResponse, type NextRequest } from "next/server"
-import { config as settings } from "./_server/config.ts"
 
 /** Diz às páginas em que endereço estão, para voltarem a ele depois do login. */
 export const PATH_HEADER = "x-aton-path"
@@ -16,8 +15,7 @@ export function proxy(request: NextRequest) {
         "object-src 'none'",
         "base-uri 'none'",
         "frame-ancestors 'none'",
-        // Sair passa pelo provedor de identidade.
-        `form-action 'self' ${settings().issuer.origin}`,
+        "form-action 'self'",
     ].join("; ")
     const headers = new Headers(request.headers)
     // O Next.js lê o nonce daqui e o aplica aos próprios scripts.

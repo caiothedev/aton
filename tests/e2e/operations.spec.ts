@@ -20,6 +20,8 @@ async function open(page: Page, name: string | RegExp) {
 }
 
 async function expectAccessible(page: Page) {
+    // Ao atualizar a página, o título some por um instante.
+    await expect(page).toHaveTitle(/\| Aton$/)
     const { violations } = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
         .analyze()
@@ -151,13 +153,13 @@ test("tarifas são cadastradas, editadas e removidas", async ({ page }, {
     await expect(tariff).toContainText("P2: seg. a sex., 21:00 às 24:00")
     await expectAccessible(page)
 
-    const edit = await open(page, /^Editar: tarifa/)
+    const edit = await open(page, /^Editar ?: tarifa/)
     await edit.getByRole("button", { name: "Remover período 1" }).click()
     await edit.getByRole("button", { name: "Salvar tarifa" }).click()
     await expect(tariff).not.toContainText("P1")
     await expect(tariff).toContainText("P2")
     await (
-        await open(page, /^Remover: tarifa/)
+        await open(page, /^Remover ?: tarifa/)
     )
         .getByRole("button", { name: "Remover tarifa" })
         .click()
@@ -175,7 +177,7 @@ test("cada papel vê só as ações que pode executar", async ({ page, browser }
     const carla = await context.newPage()
     await carla.goto("/")
     await submitLogin(carla, "carla")
-    await carla.waitForURL((url) => !url.pathname.startsWith("/realms"))
+    await carla.waitForURL((url) => !url.pathname.startsWith("/auth/"))
     const { id } = await (await carla.request.get("/api/v1/me")).json()
 
     const settings = settingsOf(project.name)
@@ -207,7 +209,7 @@ test("cada papel vê só as ações que pode executar", async ({ page, browser }
         carla.getByText(/^Só proprietários e administradores veem/),
     ).toBeVisible()
 
-    const role = await open(page, /^Trocar papel: Carla/)
+    const role = await open(page, /^Trocar papel ?: Carla/)
     await role.getByLabel("Papel").selectOption({ label: "Administrador" })
     await role.getByRole("button", { name: "Trocar papel" }).click()
     await expect(member).toContainText("Administrador")

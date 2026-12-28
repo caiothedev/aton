@@ -28,9 +28,9 @@ export const localApi = () =>
 
 /** @param {string} username Um dos usuários de demonstração */
 export const localUser = (username) => ({
-    port: process.env.KEYCLOAK_PORT ?? "8081",
+    port: process.env.API_PORT ?? "8000",
     username,
-    password: process.env.KEYCLOAK_DEMO_PASSWORD ?? "",
+    password: process.env.DEMO_PASSWORD ?? "",
 })
 
 /** @param {() => Promise<void>} main */

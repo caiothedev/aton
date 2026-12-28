@@ -57,11 +57,14 @@ async function forward(
         }
         // O tempo real não termina sozinho e seguraria o encerramento do servidor. O
         // navegador reconecta.
-        if (headers.get("content-type")?.startsWith("text/event-stream"))
+        if (headers.get("content-type")?.startsWith("text/event-stream")) {
+            // Quem termina de conectar depois do aviso não o ouviria mais.
+            if (stopping.aborted) upstream.abort()
             stopping.addEventListener("abort", () => upstream.abort(), {
                 once: true,
                 signal: request.signal,
             })
+        }
         return new Response(response.body, { status: response.status, headers })
     } catch (error) {
         if (!request.signal.aborted) console.error("api unreachable", error)

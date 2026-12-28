@@ -13,8 +13,7 @@ flowchart LR
     R --> P["telemetry-processor<br/>Go"]
     P --> T[(TimescaleDB)]
     P -.->|dead-letter.telemetry| R
-    K[Keycloak] -->|login| W["web<br/>Next.js"]
-    W --> A["api<br/>TypeScript"]
+    W["web<br/>Next.js"] --> A["api<br/>TypeScript"]
     A --> T
     E -.->|credenciais| T
     T <--> M["alert-monitor<br/>Go"]
@@ -33,7 +32,7 @@ npm run dev:up    # sobe tudo e espera os health checks
 npm run simulate  # publica 24 horas de telemetria
 ```
 
-Abra o dashboard em `http://127.0.0.1:3000` e entre com `ana`. A senha é a `KEYCLOAK_DEMO_PASSWORD` que o setup gerou. Os cenários têm datas passadas, então os equipamentos aparecem como atrasados; com `npm run simulate -- --live`, ficam atuais.
+Abra o dashboard em `http://127.0.0.1:3000` e entre com `ana@example.com`. A senha é a `DEMO_PASSWORD` que o setup gerou. Os cenários têm datas passadas, então os equipamentos aparecem como atrasados; com `npm run simulate -- --live`, ficam atuais.
 
 Trocar ou revogar no dashboard a credencial de um equipamento simulado deixa a cópia local desatualizada, e o simulador para de conectar. Para voltar, emita outra com `npm run devices rotate org_001/site_sunny_day/battery_001`.
 
@@ -82,6 +81,24 @@ Há nove cenários, com clima, falhas de rede e de equipamentos; veja a [documen
 
 Com `--live`, a instalação fica ativa: o simulador envia as últimas 24 horas e segue o relógio até `Ctrl+C`. Rodar de novo continua a mesma série, sem zerar contadores nem duplicar leituras.
 
+### Mobile e desktop
+
+Os dois aplicativos são só a base: abrem uma tela provisória. O mobile (React Native com Expo) já consulta a API; o desktop (Tauri, em Rust) ainda não.
+
+O mobile precisa do [Expo Go](https://expo.dev/go) no aparelho ou de um emulador Android. Com o `dev:up` no ar:
+
+```sh
+npm run mobile:dev    # "a" abre no emulador Android; "i", no simulador do iOS
+```
+
+A API escuta só neste computador. O emulador a alcança sozinho; em um Android por USB, rode `adb reverse tcp:8000 tcp:8000` e defina `EXPO_PUBLIC_API_URL=http://127.0.0.1:8000`.
+
+O desktop fica fora do npm e precisa do [rustup](https://rustup.rs), que instala a versão do Rust fixada em `apps/desktop`, e dos [requisitos do Tauri](https://v2.tauri.app/start/prerequisites/). No Windows, são as Ferramentas de Build do Visual Studio, com C++.
+
+```sh
+npm run desktop:dev
+```
+
 ## Comandos
 
 | Comando                    | O que faz                                             |
@@ -90,6 +107,10 @@ Com `--live`, a instalação fica ativa: o simulador envia as últimas 24 horas 
 | `npm run test:integration` | Testa o fluxo real em uma pilha isolada, com falhas   |
 | `npm run test:e2e`         | Testa o dashboard no navegador, em uma pilha isolada  |
 | `npm run web:dev`          | Roda o dashboard fora do Docker, com recarga          |
+| `npm run mobile:dev`       | Abre o aplicativo mobile, com recarga                 |
+| `npm run mobile:bundle`    | Gera os pacotes do mobile, para conferir se compilam  |
+| `npm run desktop:dev`      | Compila e abre o aplicativo desktop                   |
+| `npm run desktop:check`    | Formatação e lint do Rust, fora do `npm run check`    |
 | `npm run format`           | Formata TypeScript, JavaScript, JSON, YAML e Markdown |
 | `npm run infra:up`         | Sobe só o TimescaleDB, o Redpanda e o EMQX            |
 | `npm run devices`          | Cadastra, troca ou revoga credenciais de equipamentos |
@@ -105,8 +126,7 @@ Com `--live`, a instalação fica ativa: o simulador envia as últimas 24 horas 
 | `http://127.0.0.1:9101`  | Ingestão: `/healthz`, `/readyz` e `/metrics`        |
 | `http://127.0.0.1:9102`  | Processador: `/healthz`, `/readyz` e `/metrics`     |
 | `http://127.0.0.1:9103`  | API: `/healthz`, `/readyz` e `/metrics`             |
-| `http://127.0.0.1:8000`  | API, em `/api/v1`                                   |
-| `http://127.0.0.1:8081`  | Keycloak, usuário `admin` e a senha gerada no setup |
+| `http://127.0.0.1:8000`  | API, em `/api/v1`, e login, em `/api/auth`          |
 | `http://127.0.0.1:18083` | Painel do EMQX, usuário `admin` e a senha do `.env` |
 | `127.0.0.1:55432`        | TimescaleDB, usuário `aton`                         |
 

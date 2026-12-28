@@ -8,6 +8,7 @@
   "workspaces": [
     "apps/api",
     "apps/web",
+    "apps/mobile",
     "packages/*",
     "services",
     "apps-simulation/*",
@@ -32,7 +33,11 @@
     "test:integration": "node scripts/integration.mjs",
     "test:load": "node scripts/load.mjs",
     "test:e2e": "node scripts/e2e.mjs",
-    "web:dev": "node scripts/web.mjs"
+    "web:dev": "node scripts/web.mjs",
+    "mobile:dev": "npm run start --workspace @aton/mobile",
+    "mobile:bundle": "npm run bundle --workspace @aton/mobile",
+    "desktop:dev": "cd apps/desktop && cargo run",
+    "desktop:check": "cd apps/desktop && cargo fmt --check && cargo clippy --locked --all-targets"
   },
   "devDependencies": {
     "prettier": "3.10.3",

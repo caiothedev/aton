@@ -3,6 +3,7 @@ import swagger from "@fastify/swagger"
 import { Ajv } from "ajv"
 import addFormats from "ajv-formats"
 import Fastify, { LogController, type FastifyServerOptions } from "fastify"
+import { accountRoutes } from "./accounts.ts"
 import { alertRoutes } from "./alerts.ts"
 import type { Identity, Verify } from "./auth.ts"
 import { assetRoutes } from "./assets.ts"
@@ -11,6 +12,7 @@ import type { Broker } from "./broker.ts"
 import type { ChangeFeed } from "./changes.ts"
 import type { Database } from "./database.ts"
 import { ApiError, handleError } from "./errors.ts"
+import type { Accounts } from "./identity.ts"
 import { observeRequest } from "./metrics.ts"
 import { organizationRoutes } from "./organizations.ts"
 import { siteRoutes } from "./sites.ts"
@@ -40,6 +42,7 @@ const fromText = validator(true)
 export async function buildApp(options: {
     database: Database
     verify: Verify
+    accounts: Accounts
     broker: Broker
     changes: ChangeFeed
     logger?: FastifyServerOptions["logger"]
@@ -91,6 +94,10 @@ export async function buildApp(options: {
     app.get("/api/v1/openapi.json", { schema: { hide: true } }, () =>
         app.swagger(),
     )
+    await app.register(accountRoutes, {
+        prefix: "/api/auth",
+        accounts: options.accounts,
+    })
     await app.register(
         async (v1) => {
             // Vale para toda rota registrada aqui dentro, inclusive as futuras.

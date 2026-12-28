@@ -14,5 +14,9 @@ coverage/
 *.log
 .next/
 next-env.d.ts
+.expo/
+expo-env.d.ts
+apps/desktop/target/
+apps/desktop/gen/
 playwright-report/
 test-results/

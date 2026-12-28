@@ -1,29 +1,28 @@
 /**
- * Entra com usuário e senha pelo cliente que só existe no ambiente local. Um
- * aplicativo de verdade usa o fluxo com redirecionamento.
- * @param {{ port: string, username: string, password: string }} options
+ * Entra com uma conta de demonstração e devolve um access token.
+ * @param {{ port: string, username: string, password: string }} options `port` é a da API
  * @returns {Promise<string>}
  */
 export async function accessToken({ port, username, password }) {
-    const response = await fetch(
-        `http://127.0.0.1:${port}/realms/aton/protocol/openid-connect/token`,
-        {
-            method: "POST",
-            body: new URLSearchParams({
-                grant_type: "password",
-                client_id: "aton-local",
-                scope: "openid",
-                username,
-                password,
-            }),
-        },
-    )
-    const body = await response.json()
-    if (!response.ok)
-        throw new Error(
-            `Keycloak recusou ${username}: ${body.error_description}`,
+    /** @param {string} path @param {RequestInit} init */
+    const post = async (path, init) => {
+        const response = await fetch(
+            `http://127.0.0.1:${port}/api/auth/${path}`,
+            { method: "POST", ...init },
         )
-    return body.access_token
+        const body = await response.json()
+        if (!response.ok)
+            throw new Error(`API recusou ${username}: ${body.error?.message}`)
+        return body
+    }
+    const { session_token } = await post("sign-in", {
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: `${username}@example.com`, password }),
+    })
+    const { access_token } = await post("token", {
+        headers: { authorization: `Bearer ${session_token}` },
+    })
+    return access_token
 }
 
 /**

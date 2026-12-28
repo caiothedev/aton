@@ -20,7 +20,6 @@ await cli(async () => {
                     ...process.env,
                     WEB_URL: `http://127.0.0.1:${port}`,
                     API_URL: `http://127.0.0.1:${process.env.API_PORT ?? 8000}`,
-                    OIDC_ISSUER: `http://127.0.0.1:${process.env.KEYCLOAK_PORT ?? 8081}/realms/aton`,
                 },
                 stdio: "inherit",
             },

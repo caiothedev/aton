@@ -39,6 +39,7 @@ services:
       POSTGRES_EMQX_PASSWORD: ${POSTGRES_EMQX_PASSWORD:?rode npm run setup}
       POSTGRES_MONITOR_PASSWORD: ${POSTGRES_MONITOR_PASSWORD:?rode npm run setup}
       POSTGRES_RELAY_PASSWORD: ${POSTGRES_RELAY_PASSWORD:?rode npm run setup}
+      POSTGRES_AUTH_PASSWORD: ${POSTGRES_AUTH_PASSWORD:?rode npm run setup}
     volumes: ["./infrastructure/databases/roles.sh:/roles.sh:ro"]
     depends_on:
       timescaledb: { condition: service_healthy }
@@ -111,47 +112,31 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
-  keycloak:
-    image: quay.io/keycloak/keycloak:26.8.4
-    restart: unless-stopped
-    command: [start-dev, --import-realm]
+  demo-accounts:
+    build: &api-build
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: [node, /app/apps/api/demo-accounts.mjs]
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?rode npm run setup}
-      KEYCLOAK_DEMO_PASSWORD: ${KEYCLOAK_DEMO_PASSWORD:?rode npm run setup}
-      WEB_PORT: ${WEB_PORT:-3000}
-      # O endereço que o navegador usa é o que vai no token. Entre containers, a API
-      # busca as chaves pelo nome do serviço.
-      KC_HOSTNAME: http://127.0.0.1:${KEYCLOAK_PORT:-8081}
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
-      KC_HEALTH_ENABLED: "true"
-    ports: ["127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"]
+      PGHOST: timescaledb
+      PGUSER: aton
+      PGDATABASE: aton
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:?rode npm run setup}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?rode npm run setup}
     volumes:
-      - keycloak-data:/opt/keycloak/data
-      - ./infrastructure/identity/aton-realm.json:/opt/keycloak/data/import/aton-realm.json:ro
-    healthcheck:
-      # A imagem não tem curl nem wget.
-      test:
-        - CMD
-        - bash
-        - -c
-        - >-
-          exec 3<>/dev/tcp/127.0.0.1/9000 &&
-          printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
-      interval: 5s
-      timeout: 5s
-      retries: 40
+      # Ao lado da API, para encontrar as dependências dela.
+      - ./infrastructure/identity/demo-accounts.mjs:/app/apps/api/demo-accounts.mjs:ro
+    depends_on:
+      migrate: { condition: service_completed_successfully }
 
   api:
     <<: *service
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
+    build: *api-build
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       DATABASE_URL: postgres://aton_api:${POSTGRES_API_PASSWORD:?rode npm run setup}@timescaledb:5432/aton
-      OIDC_ISSUER: http://127.0.0.1:${KEYCLOAK_PORT:-8081}/realms/aton
-      OIDC_JWKS_URL: http://keycloak:8080/realms/aton/protocol/openid-connect/certs
+      AUTH_DATABASE_URL: postgres://aton_auth:${POSTGRES_AUTH_PASSWORD:?rode npm run setup}@timescaledb:5432/aton
+      AUTH_SECRET: ${AUTH_SECRET:?rode npm run setup}
       EMQX_API_URL: http://emqx:18083
       EMQX_API_KEY: aton-api
       EMQX_API_SECRET: ${EMQX_API_PASSWORD:?rode npm run setup}
@@ -159,8 +144,7 @@ services:
       - "127.0.0.1:${API_PORT:-8000}:8080"
       - "127.0.0.1:${API_OPS_PORT:-9103}:9090"
     depends_on:
-      migrate: { condition: service_completed_successfully }
-      keycloak: { condition: service_healthy }
+      demo-accounts: { condition: service_completed_successfully }
 
   web:
     <<: *service
@@ -170,12 +154,9 @@ services:
     environment:
       WEB_URL: http://127.0.0.1:${WEB_PORT:-3000}
       API_URL: http://api:8080
-      OIDC_ISSUER: http://127.0.0.1:${KEYCLOAK_PORT:-8081}/realms/aton
-      OIDC_ISSUER_INTERNAL: http://keycloak:8080/realms/aton
     ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
     depends_on:
       api: { condition: service_healthy }
-      keycloak: { condition: service_healthy }
 
   telemetry-ingestion:
     <<: *service
@@ -279,4 +260,3 @@ configs:
 volumes:
   timescaledb-data:
   redpanda-data:
-  keycloak-data:

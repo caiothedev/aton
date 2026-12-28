@@ -6,5 +6,8 @@
 **/.venv
 **/.turbo
 **/.next
+**/.expo
+apps/desktop
+apps/mobile
 **/__pycache__
 docs

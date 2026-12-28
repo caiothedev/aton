@@ -1,18 +1,26 @@
 import type { AddressInfo } from "node:net"
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose"
 import { beforeAll, describe, expect, test } from "vitest"
+import { Attempts } from "../src/accounts.ts"
 import { buildApp } from "../src/app.ts"
 import { tokenVerifier, type Identity } from "../src/auth.ts"
 import type { ChangeFeed } from "../src/changes.ts"
 import { loadConfig } from "../src/config.ts"
 import { checkConfiguration } from "../src/configuration.ts"
 import type { Database } from "../src/database.ts"
+import { ApiError } from "../src/errors.ts"
+import {
+    AUDIENCE,
+    ISSUER,
+    signingKeys,
+    type Accounts,
+} from "../src/identity.ts"
 import { differ } from "../src/stream.ts"
 import { checkPeriods } from "../src/tariffs.ts"
 import { checkRange } from "../src/telemetry.ts"
 
-const issuer = "http://identity.test/realms/aton"
-const audience = "aton-api"
+const issuer = ISSUER
+const audience = AUDIENCE
 
 let trusted: CryptoKeyPair
 let stranger: CryptoKeyPair
@@ -39,10 +47,12 @@ async function app(
     database: Partial<Database> = {},
     keys?: Parameters<typeof tokenVerifier>[0]["keys"],
     watch: ChangeFeed["watch"] = () => () => {},
+    accounts: Partial<Accounts> = {},
 ) {
     const jwk = { ...(await exportJWK(trusted.publicKey)), kid: "k1" }
     return buildApp({
         database: database as Database,
+        accounts: accounts as Accounts,
         broker: { disconnect: async () => true },
         changes: { start() {}, watch, close: async () => {} },
         verify: tokenVerifier({
@@ -112,7 +122,7 @@ describe("autenticação", () => {
         }
     })
 
-    test("sem as chaves do provedor a resposta é 503, não 401", async () => {
+    test("sem as chaves a resposta é 503, não 401", async () => {
         const server = await app({}, () =>
             Promise.reject(new TypeError("fetch failed")),
         )
@@ -140,6 +150,85 @@ describe("autenticação", () => {
             })
             expect(response.statusCode, `${method} ${path}`).toBe(401)
         }
+    })
+})
+
+describe("contas", () => {
+    const refused = () =>
+        Promise.reject(new ApiError(401, "invalid_credentials", "Não"))
+    const attempt = (email: string, password = "x") => ({
+        method: "POST" as const,
+        url: "/api/auth/sign-in",
+        payload: { email, password },
+    })
+
+    test("depois de 10 senhas erradas, nem a certa entra", async () => {
+        const server = await app({}, undefined, undefined, {
+            signIn: (_, password) =>
+                password === "certa" ? Promise.resolve("s") : refused(),
+        })
+        for (let n = 0; n < 10; n++)
+            expect(
+                (await server.inject(attempt("Ana@example.com"))).statusCode,
+            ).toBe(401)
+        const blocked = await server.inject(attempt("ana@example.com", "certa"))
+        expect(blocked.statusCode).toBe(429)
+        const other = await server.inject(attempt("bia@example.com", "certa"))
+        expect(other.json()).toEqual({ session_token: "s" })
+        expect(other.headers["cache-control"]).toBe("no-store")
+    })
+
+    test("o banco fora do ar não conta como senha errada", async () => {
+        const server = await app({}, undefined, undefined, {
+            signIn: () => Promise.reject(new ApiError(503, "x", "x")),
+        })
+        for (let n = 0; n < 12; n++)
+            expect((await server.inject(attempt("a@b.co"))).statusCode).toBe(
+                503,
+            )
+    })
+
+    test("o bloqueio acaba com a janela", () => {
+        let now = 0
+        const attempts = new Attempts(1, () => now)
+        attempts.take("a")
+        expect(() => attempts.take("a")).toThrow("Muitas tentativas")
+        now = 15 * 60_000
+        attempts.take("a")
+    })
+
+    test("pedir um access token ou sair exige a sessão", async () => {
+        const server = await app()
+        for (const url of ["/api/auth/token", "/api/auth/sign-out"])
+            expect(
+                (await server.inject({ method: "POST", url })).statusCode,
+            ).toBe(401)
+    })
+
+    test("uma chave desconhecida recarrega a lista, mas não a cada token", async () => {
+        const jwk = await exportJWK(trusted.publicKey)
+        let now = 0
+        let loads = 0
+        let kid = "k0"
+        const keys = signingKeys(
+            async () => (loads++, { keys: [{ ...jwk, kid }] }),
+            () => now,
+        )
+        const server = await app({ asUser: async () => ({}) as never }, keys)
+        const status = async () =>
+            (
+                await server.inject({
+                    url: "/api/v1/me",
+                    headers: bearer(await token()),
+                })
+            ).statusCode
+        expect(await status()).toBe(401)
+        expect(await status()).toBe(401)
+        expect(loads).toBe(1)
+        kid = "k1"
+        now = 30_000
+        expect(await status()).not.toBe(401)
+        expect(loads).toBe(2)
     })
 })
 
@@ -193,7 +282,7 @@ describe("erros", () => {
 
 test("a configuração aponta todas as variáveis que faltam", () => {
     expect(() => loadConfig({ DATABASE_URL: "x" })).toThrow(
-        "OIDC_ISSUER, OIDC_JWKS_URL",
+        "AUTH_DATABASE_URL, AUTH_SECRET",
     )
 })
 

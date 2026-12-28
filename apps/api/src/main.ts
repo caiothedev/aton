@@ -1,10 +1,10 @@
-import { createRemoteJWKSet } from "jose"
 import { buildApp } from "./app.ts"
 import { tokenVerifier } from "./auth.ts"
 import { emqxBroker } from "./broker.ts"
 import { changeFeed } from "./changes.ts"
 import { loadConfig } from "./config.ts"
 import { connect } from "./database.ts"
+import { AUDIENCE, connectIdentity, ISSUER } from "./identity.ts"
 import { operationsServer } from "./metrics.ts"
 
 const config = loadConfig(process.env)
@@ -14,13 +14,19 @@ const database = connect(config.databaseUrl, (error) =>
 const changes = changeFeed(config.databaseUrl, (error) =>
     app.log.warn({ err: error }, "change feed interrupted"),
 )
+const identity = connectIdentity({
+    ...config.auth,
+    onIdleError: (error) =>
+        app.log.warn({ err: error }, "auth database unavailable"),
+})
 const app = await buildApp({
     database,
+    accounts: identity.accounts,
     changes,
     verify: tokenVerifier({
-        issuer: config.issuer,
-        audience: config.audience,
-        keys: createRemoteJWKSet(new URL(config.jwksUrl)),
+        issuer: ISSUER,
+        audience: AUDIENCE,
+        keys: identity.keys,
     }),
     broker: emqxBroker(config.broker),
     // Mesmo formato dos serviços em Go.
@@ -44,6 +50,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const)
         await app.close()
         operations.close()
         await changes.close()
+        await identity.close()
         await database.close()
     })
 

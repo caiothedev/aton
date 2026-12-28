@@ -2,9 +2,8 @@ import { randomBytes } from "node:crypto"
 
 export interface Tokens {
     access: string
-    refresh: string | undefined
-    /** Identifica a sessão no provedor na hora de sair. */
-    id: string | undefined
+    /** Sessão na API: renova o access token e é encerrada ao sair. */
+    session: string
     /** Em milissegundos. */
     expiresAt: number
 }
@@ -16,7 +15,7 @@ interface Session {
     renewing?: Promise<void>
 }
 
-/** O provedor não aceita mais renovar: a pessoa precisa entrar de novo. */
+/** A API não aceita mais renovar: a pessoa precisa entrar de novo. */
 export class SessionEnded extends Error {}
 
 const HOUR_MS = 3_600_000
@@ -31,11 +30,11 @@ const RENEW_BEFORE_MS = 30_000
  */
 export class SessionStore {
     #sessions = new Map<string, Session>()
-    #renew: (refresh: string) => Promise<Tokens>
+    #renew: (session: string) => Promise<Tokens>
     #now: () => number
 
     constructor(
-        renew: (refresh: string) => Promise<Tokens>,
+        renew: (session: string) => Promise<Tokens>,
         now: () => number = Date.now,
     ) {
         this.#renew = renew
@@ -52,8 +51,8 @@ export class SessionStore {
     }
 
     /**
-     * Access token válido, ou undefined quando não há mais sessão. Falhas do
-     * provedor são lançadas, e a sessão continua para a próxima tentativa.
+     * Access token válido, ou undefined quando não há mais sessão. Falhas da
+     * API são lançadas, e a sessão continua para a próxima tentativa.
      */
     async accessToken(id: string | undefined): Promise<string | undefined> {
         const session = id && this.#sessions.get(id)
@@ -89,15 +88,7 @@ export class SessionStore {
     }
 
     async #replace(session: Session) {
-        const { refresh, id } = session.tokens
-        if (!refresh) throw new SessionEnded()
-        const renewed = await this.#renew(refresh)
-        session.tokens = {
-            ...renewed,
-            // O provedor pode não devolver os que continuam valendo.
-            refresh: renewed.refresh ?? refresh,
-            id: renewed.id ?? id,
-        }
+        session.tokens = await this.#renew(session.tokens.session)
     }
 
     #expired({ createdAt, usedAt }: Session) {

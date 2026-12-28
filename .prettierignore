@@ -8,3 +8,5 @@ DESIGN.md
 docs/PLANEJAMENTO.md
 **/.pytest_cache
 packages/contracts/examples
+apps/desktop/target
+apps/desktop/gen

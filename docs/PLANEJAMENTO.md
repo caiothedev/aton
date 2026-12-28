@@ -827,7 +827,7 @@ manter contratos duplicados manualmente.
 
 ### 14.1 Identidade e autorização
 
--   OIDC/OAuth 2.0 para identidade.
+-   Contas próprias, com access tokens assinados (ADR-017).
 -   RBAC para papéis.
 -   Autorização por organização e instalação.
 -   Verificação de permissões no servidor.

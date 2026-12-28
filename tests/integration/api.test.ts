@@ -434,6 +434,8 @@ describe("papel da API no banco", () => {
             "UPDATE audit_events SET action = 'x'",
             "DELETE FROM audit_events",
             "INSERT INTO users (issuer, subject) VALUES ('x', 'x')",
+            "SELECT password FROM auth.accounts",
+            "SELECT private_key FROM auth.jwks",
             "INSERT INTO organizations (id, name) VALUES ('x', 'x')",
         ])
             await expect(asUser(ana.id, sql), sql).rejects.toThrow(

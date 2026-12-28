@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test"
 import { currentStack } from "../../scripts/lib/stack.mjs"
 
-const password = currentStack().read("KEYCLOAK_DEMO_PASSWORD")
+const password = currentStack().read("DEMO_PASSWORD")
 
 export const SITE = "/organizations/org_001/sites/site_sunny_day"
 
@@ -20,11 +20,20 @@ export async function menuLink(page: Page, name: string) {
     return link
 }
 
-/** Preenche a tela do provedor, que já deve estar aberta. */
+/** Preenche a tela de entrada, que já deve estar aberta. */
 export async function submitLogin(page: Page, username: string) {
-    await page.locator("#username").fill(username)
-    await page.locator("#password").fill(password)
-    await page.locator("#kc-login").click()
+    await page.getByLabel("E-mail").fill(`${username}@example.com`)
+    await page.getByLabel("Senha").fill(password)
+    await page.getByRole("button", { name: "Entrar" }).click()
+}
+
+/**
+ * Espera a visão geral aberta e com o tempo real em dia. Depois de entrar, o endereço
+ * muda antes do conteúdo.
+ */
+export async function overviewReady(page: Page) {
+    await expect(page.getByRole("heading", { name: /^Alertas/ })).toBeVisible()
+    await expect(page.getByText("Carregando alertas…")).toBeHidden()
 }
 
 /** Entra pela página pedida e confirma que voltou a ela. */

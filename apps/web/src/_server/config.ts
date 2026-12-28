@@ -1,12 +1,7 @@
 export interface Config {
-    /** Endereço público do dashboard, o único que recebe o retorno do login. */
+    /** Endereço público do dashboard, o único em que se entra. */
     webUrl: URL
     apiUrl: string
-    /** O emissor que vem nos tokens e que o navegador alcança. */
-    issuer: URL
-    /** Por onde este servidor alcança o emissor; em containers, é outro endereço. */
-    issuerInternal: URL
-    clientId: string
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
@@ -16,13 +11,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
         if (!value) missing.push(name)
         return value ?? "http://missing"
     }
-    const issuer = required("OIDC_ISSUER")
     const config = {
         webUrl: new URL(required("WEB_URL")),
         apiUrl: required("API_URL"),
-        issuer: new URL(issuer),
-        issuerInternal: new URL(env.OIDC_ISSUER_INTERNAL || issuer),
-        clientId: env.OIDC_CLIENT_ID || "aton-web",
     }
     if (missing.length > 0)
         throw new Error(`variáveis obrigatórias: ${missing.join(", ")}`)

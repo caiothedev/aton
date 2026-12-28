@@ -23,7 +23,6 @@ export function withStack({ project, logLevel, web = false }, run) {
         REDPANDA_PORT: "29092",
         INGESTION_HTTP_PORT: "29101",
         PROCESSOR_HTTP_PORT: "29102",
-        KEYCLOAK_PORT: "28081",
         API_PORT: "28000",
         API_OPS_PORT: "29103",
         WEB_PORT: "23000",
@@ -106,9 +105,9 @@ export function currentStack() {
             file: read("ATON_STACK_DEVICES_FILE"),
             api: `http://127.0.0.1:${read("API_PORT")}/api/v1`,
             token: tokenSource({
-                port: read("KEYCLOAK_PORT"),
+                port: read("API_PORT"),
                 username: "ana",
-                password: read("KEYCLOAK_DEMO_PASSWORD"),
+                password: read("DEMO_PASSWORD"),
             }),
         },
         database: {

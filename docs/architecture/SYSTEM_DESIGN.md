@@ -37,7 +37,8 @@ para a DLQ, para que um registro ruim não trave a partição.
 Fastify em `apps/api`, separada do fluxo de telemetria: os dois só dividem o banco e o
 cadastro de equipamentos, que o EMQX consulta a cada conexão.
 
-1. O cliente obtém um access token no provedor OIDC.
+1. O cliente entra em `/api/auth` e recebe uma sessão, que troca por access tokens de 5
+   minutos. Veja o [ADR-017](../decisions/ADR-017-own-accounts.md).
 2. A API valida o token e abre uma transação em nome do usuário.
 3. A rota verifica o papel na organização, e as políticas do banco repetem a
    verificação.
@@ -201,11 +202,12 @@ quebrado, e cada dia distinto criaria um chunk no banco.
   tipo cadastrado.
 - O descarte de mensagens na fila do EMQX não aparece em nenhuma métrica do projeto.
 - Não há limite de publicação por equipamento.
-- A API ainda não limita requisições por usuário.
+- A API só limita tentativas de entrar e de criar conta, não as demais requisições.
 - O dashboard guarda as sessões na memória: reiniciar exige entrar de novo, e só pode haver
   uma instância.
+- Não há recuperação nem troca de senha, confirmação de e-mail ou segundo fator.
 - Incluir um membro exige o ID dele, que ele vê em `/me`; não há convite por e-mail.
-- MQTT, Kafka, PostgreSQL, Keycloak e API sem TLS. As portas ficam restritas a `127.0.0.1`.
+- MQTT, Kafka, PostgreSQL e API sem TLS. As portas ficam restritas a `127.0.0.1`.
 - Redpanda com um nó e replicação 1: não tolera a perda do disco.
 - Uma única instância de ingestão. O processador escala até o número de partições.
 - Mesmo `event_id` com outro `occurred_at` conta como leitura diferente, porque a

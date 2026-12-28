@@ -6,14 +6,13 @@ import { SessionEnded, SessionStore, type Tokens } from "@/_server/sessions.ts"
 const MINUTE = 60_000
 const web = new URL("http://127.0.0.1:3000")
 
-function store(renew: (refresh: string) => Promise<Tokens>) {
+function store(renew: (session: string) => Promise<Tokens>) {
     const clock = { now: 0 }
     return { clock, sessions: new SessionStore(renew, () => clock.now) }
 }
-const tokens = (access: string, expiresAt: number, refresh?: string) => ({
+const tokens = (access: string, expiresAt: number, session = "s1") => ({
     access,
-    refresh,
-    id: undefined,
+    session,
     expiresAt,
 })
 
@@ -21,7 +20,7 @@ describe("sessões", () => {
     test("requisições simultâneas renovam o token uma vez só", async () => {
         const renew = vi.fn(async () => tokens("novo", 10 * MINUTE))
         const { clock, sessions } = store(renew)
-        const id = sessions.create(tokens("velho", 5 * MINUTE, "r1"))
+        const id = sessions.create(tokens("velho", 5 * MINUTE))
         expect(await sessions.accessToken(id)).toBe("velho")
 
         clock.now = 4.9 * MINUTE
@@ -31,16 +30,15 @@ describe("sessões", () => {
         expect(all).toEqual(Array(5).fill("novo"))
         expect(renew).toHaveBeenCalledTimes(1)
 
-        // O provedor não devolveu outro refresh token: o antigo continua valendo.
         clock.now = 9.9 * MINUTE
         await sessions.accessToken(id)
-        expect(renew).toHaveBeenLastCalledWith("r1")
+        expect(renew).toHaveBeenLastCalledWith("s1")
     })
 
-    test("acaba quando o provedor recusa, mas não quando ele está fora", async () => {
+    test("acaba quando a API recusa, mas não quando ela está fora", async () => {
         let failure: Error = new Error("fora do ar")
         const { clock, sessions } = store(() => Promise.reject(failure))
-        const id = sessions.create(tokens("a", MINUTE, "r"))
+        const id = sessions.create(tokens("a", MINUTE))
         clock.now = MINUTE
         await expect(sessions.accessToken(id)).rejects.toThrow("fora do ar")
         failure = new SessionEnded()
@@ -53,7 +51,7 @@ describe("sessões", () => {
         const { sessions } = store(
             () => new Promise((resolve) => (finish = resolve)),
         )
-        const id = sessions.create(tokens("a", 0, "r"))
+        const id = sessions.create(tokens("a", 0))
         const pending = sessions.accessToken(id)
         sessions.end(id)
         finish(tokens("b", MINUTE))
@@ -112,7 +110,5 @@ test("o repasse não sai da API pública", () => {
 })
 
 test("a configuração aponta todas as variáveis que faltam", () => {
-    expect(() => loadConfig({ WEB_URL: web.href } as never)).toThrow(
-        "OIDC_ISSUER, API_URL",
-    )
+    expect(() => loadConfig({} as never)).toThrow("WEB_URL, API_URL")
 })

@@ -1,6 +1,6 @@
 # ADR-010: Autenticação por OIDC
 
-**Estado:** aceita em 2026-12-26
+**Estado:** substituída em 2026-12-27 pelo [ADR-017](ADR-017-own-accounts.md)
 
 ## Contexto
 

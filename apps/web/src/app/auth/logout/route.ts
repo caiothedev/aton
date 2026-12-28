@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { config } from "@/_server/config.ts"
-import { logoutUrl } from "@/_server/oidc.ts"
+import { signOut } from "@/_server/identity.ts"
 import { isSameOrigin } from "@/_server/requests.ts"
 import { SESSION_COOKIE, sessionCookie, sessions } from "@/_server/session.ts"
 
@@ -9,14 +9,14 @@ export async function POST(request: NextRequest) {
     if (!isSameOrigin(request, webUrl))
         return new NextResponse(null, { status: 403 })
     const tokens = sessions.end(request.cookies.get(SESSION_COOKIE)?.value)
-    let next = new URL("/", webUrl)
-    try {
-        next = await logoutUrl(tokens?.id)
-    } catch (error) {
-        // A sessão daqui já acabou; a do provedor vence sozinha.
-        console.error("provider logout unavailable", error)
-    }
-    const response = NextResponse.redirect(next, 303)
+    if (tokens)
+        try {
+            await signOut(tokens.session)
+        } catch (error) {
+            // A sessão daqui já acabou; a da API vence sozinha.
+            console.error("sign out unavailable", error)
+        }
+    const response = NextResponse.redirect(new URL("/auth/login", webUrl), 303)
     response.cookies.set(SESSION_COOKIE, "", { ...sessionCookie(), maxAge: 0 })
     return response
 }

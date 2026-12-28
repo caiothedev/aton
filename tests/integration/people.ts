@@ -19,9 +19,9 @@ export interface Person {
 
 export async function signIn(username: string): Promise<Person> {
     const token = await accessToken({
-        port: env("KEYCLOAK_PORT"),
+        port: env("API_PORT"),
         username,
-        password: env("KEYCLOAK_DEMO_PASSWORD"),
+        password: env("DEMO_PASSWORD"),
     })
     const call: Person["call"] = async (method, path, body) => {
         const response = await fetch(base + path, {

@@ -1,0 +1,45 @@
+/* Tokens do DESIGN.md, seção 13. Só entram aqui os que o aplicativo já usa. */
+:root {
+    color-scheme: light;
+
+    --color-bg: #ffffff;
+    --color-ink: #1c1d1f;
+    --color-text-secondary: #565a60;
+    --font-sans: Inter, system-ui, sans-serif;
+    --space-2: 8px;
+    --space-4: 16px;
+}
+
+@font-face {
+    font-family: Inter;
+    font-weight: 400;
+    src: url("fonts/Inter_400Regular.ttf");
+}
+
+@font-face {
+    font-family: Inter;
+    font-weight: 600;
+    src: url("fonts/Inter_600SemiBold.ttf");
+}
+
+body {
+    display: grid;
+    min-height: 100vh;
+    margin: 0;
+    place-content: center start;
+    padding: 0 var(--space-4);
+    box-sizing: border-box;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font: 400 14px/20px var(--font-sans);
+}
+
+h1 {
+    margin: 0 0 var(--space-2);
+    font: 600 24px/32px var(--font-sans);
+}
+
+p {
+    margin: 0;
+    color: var(--color-text-secondary);
+}

@@ -5,7 +5,7 @@ import { parseEnv } from "node:util"
 
 const path = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url))
 
-/** Preenche as senhas vazias do .env.example com valores aleatórios. */
+/** Preenche as senhas e os segredos vazios do .env.example com valores aleatórios. */
 export function renderEnv(overrides = {}) {
     return readFileSync(path(".env.example"), "utf8")
         .split(/\r?\n/)
@@ -13,7 +13,7 @@ export function renderEnv(overrides = {}) {
             const [, key, value] = /^([A-Z_]+)=(.*)$/.exec(line) ?? []
             if (!key) return line
             if (key in overrides) return `${key}=${overrides[key]}`
-            if (key.endsWith("_PASSWORD") && value === "")
+            if (/_(PASSWORD|SECRET)$/.test(key) && value === "")
                 return `${key}=${randomBytes(24).toString("hex")}`
             return line
         })

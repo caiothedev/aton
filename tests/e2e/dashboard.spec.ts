@@ -1,6 +1,16 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
-import { menuLink, navigation, SITE, signIn, submitLogin } from "./people.js"
+import {
+    menuLink,
+    navigation,
+    overviewReady,
+    SITE,
+    signIn,
+    submitLogin,
+} from "./people.js"
+
+/** Endereço do dashboard, a origem que ele aceita. */
+const WEB = `http://127.0.0.1:${process.env.WEB_PORT}`
 
 const problems: string[] = []
 test.beforeEach(({ page }) => {
@@ -35,7 +45,7 @@ test.describe("páginas", () => {
             await expect(
                 page.getByRole("heading", { level: 1, name: title }),
             ).toBeVisible()
-            await expect(page).toHaveTitle(`${title} · Aton`)
+            await expect(page).toHaveTitle(`${title} | Aton`)
             await expect(await menuLink(page, title)).toHaveAttribute(
                 "aria-current",
                 "page",
@@ -146,6 +156,8 @@ test("na navegação recolhida, o rótulo só aparece no foco ou no ponteiro", a
     await expect(label).toHaveCSS("opacity", "1")
     await page.mouse.move(400, 400)
     await expect(label).toHaveCSS("opacity", "0")
+    // Sem uma tecla antes, o navegador não mostra o foco: o último gesto foi o ponteiro.
+    await page.keyboard.press("Tab")
     await link.focus()
     await expect(label).toHaveCSS("opacity", "1")
 })
@@ -153,7 +165,7 @@ test("na navegação recolhida, o rótulo só aparece no foco ou no ponteiro", a
 test.describe("sessão", () => {
     test("os tokens não chegam ao navegador", async ({ page, context }) => {
         await signIn(page)
-        const cookies = await context.cookies("http://127.0.0.1:23000")
+        const cookies = await context.cookies(WEB)
         expect(cookies.map(({ name }) => name)).toEqual(["aton_session"])
         expect(cookies[0]).toMatchObject({ httpOnly: true, sameSite: "Lax" })
         expect(await page.evaluate(() => localStorage.length)).toBe(0)
@@ -162,16 +174,14 @@ test.describe("sessão", () => {
         expect(await page.content()).not.toMatch(/eyJ[\w-]+\.eyJ/)
     })
 
-    test("sair encerra também a sessão no provedor", async ({
-        page,
-        context,
-    }) => {
+    test("sair encerra a sessão", async ({ page, context }) => {
         await signIn(page)
-        await expect(page.getByText("Carregando alertas…")).toBeHidden()
-        const [cookie] = await context.cookies("http://127.0.0.1:23000")
+        await overviewReady(page)
+        const [cookie] = await context.cookies(WEB)
         await page.getByRole("button", { name: "Sair" }).click()
-        // Se o provedor ainda lembrasse da pessoa, entraria sem pedir a senha.
-        await expect(page.locator("#username")).toBeVisible()
+        await expect(
+            page.getByRole("heading", { name: "Entrar" }),
+        ).toBeVisible()
         const response = await context.request.get("/api/v1/me", {
             headers: { cookie: `aton_session=${cookie?.value}` },
         })
@@ -181,7 +191,7 @@ test.describe("sessão", () => {
 
     test("o tempo real recusado não atrapalha a saída", async ({ page }) => {
         await signIn(page)
-        await expect(page.getByText("Carregando alertas…")).toBeHidden()
+        await overviewReady(page)
         // A sessão já acabou, mas a resposta demora e a página continua viva.
         await page.route("**/auth/logout", async (route) => {
             const response = await route.fetch({ maxRedirects: 0 })
@@ -196,7 +206,9 @@ test.describe("sessão", () => {
             ),
         )
         await page.getByRole("button", { name: "Sair" }).click()
-        await expect(page.locator("#username")).toBeVisible()
+        await expect(
+            page.getByRole("heading", { name: "Entrar" }),
+        ).toBeVisible()
         expect(problems).toEqual([])
     })
 
@@ -206,7 +218,7 @@ test.describe("sessão", () => {
     }) => {
         await signIn(page)
         // Recusado, o tempo real também levaria ao login, mas desta página.
-        await expect(page.getByText("Carregando alertas…")).toBeHidden()
+        await overviewReady(page)
         const link = await menuLink(page, "Equipamentos")
         await context.clearCookies()
         await link.click()
@@ -219,7 +231,7 @@ test.describe("sessão", () => {
         context,
     }) => {
         await signIn(page)
-        await expect(page.getByText("Carregando alertas…")).toBeHidden()
+        await overviewReady(page)
         await context.clearCookies()
         // Como ao voltar para a aba, que abre outra conexão.
         await page.evaluate(() =>
@@ -235,15 +247,53 @@ test.describe("sessão", () => {
         await expect(page.getByText(me.id)).toBeVisible()
     })
 
-    test("uma tentativa de login desconhecida é explicada", async ({
+    test("a senha errada é explicada, e o e-mail continua lá", async ({
         page,
     }) => {
-        await page.goto("/auth/callback?code=x&state=y")
+        await page.goto(SITE)
+        await page.getByLabel("E-mail").fill("ninguem@example.com")
+        await page.getByLabel("Senha").fill("uma senha qualquer")
+        await page.getByRole("button", { name: "Entrar" }).click()
         await expect(
-            page.getByRole("heading", { name: "Não foi possível entrar" }),
+            page.getByText("E-mail ou senha incorretos."),
         ).toBeVisible()
-        await page.getByRole("link", { name: "Tentar novamente" }).click()
-        await expect(page.locator("#username")).toBeVisible()
+        await expect(page.getByLabel("E-mail")).toHaveValue(
+            "ninguem@example.com",
+        )
+        await submitLogin(page, "ana")
+        await expect(page).toHaveURL(SITE)
+        expect(problems).toEqual([])
+    })
+
+    test("quem cria uma conta já entra, e o e-mail não se repete", async ({
+        page,
+        context,
+    }) => {
+        const email = `${crypto.randomUUID()}@example.com`
+        const create = async () => {
+            await page.goto("/")
+            await page.getByRole("link", { name: "Criar conta" }).click()
+            await page.getByLabel("Nome").fill("Davi")
+            await page.getByLabel("E-mail").fill(email)
+            await page.getByLabel("Senha").fill("uma senha bem longa")
+            const { violations } = await new AxeBuilder({ page })
+                .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+                .analyze()
+            expect(violations).toEqual([])
+            await page.getByRole("button", { name: "Criar conta" }).click()
+        }
+        await create()
+        await expect(
+            page.getByRole("heading", {
+                name: "Você ainda não participa de uma organização",
+            }),
+        ).toBeVisible()
+        await context.clearCookies()
+        await create()
+        await expect(
+            page.getByText("Já existe uma conta com este e-mail."),
+        ).toBeVisible()
+        expect(problems).toEqual([])
     })
 })
 
@@ -256,7 +306,7 @@ test.describe("repasse à API", () => {
                 data: { name: "Outra fazenda" },
             })
         expect((await rename("http://outro.test")).status()).toBe(403)
-        expect((await rename("http://127.0.0.1:23000")).status()).toBe(200)
+        expect((await rename(WEB)).status()).toBe(200)
     })
 
     test("o tempo real chega sem ficar retido", async ({ page }) => {

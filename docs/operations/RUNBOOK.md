@@ -85,22 +85,25 @@ npm run organization:adopt org_001 ana
 
 ## Login ou API indisponível
 
-- **`401 invalid_token`:** o token venceu, ou o endereço do Keycloak mudou e o emissor
-  deixou de conferir.
-- **`503 identity_unavailable`:** a API não conseguiu ler as chaves do Keycloak.
+- **`401 invalid_token`:** o token venceu ou foi assinado por uma chave que não existe
+  mais em `auth.jwks`.
+- **`503 identity_unavailable`:** a API não conseguiu consultar as contas no banco.
 - **`503 unavailable`:** o banco não responde; a API se recupera sozinha.
 
 O `request_id` da resposta localiza a requisição em `docker compose logs api`.
 
-O realm só é importado quando ainda não existe. Para aplicar uma mudança em
-`infrastructure/identity/aton-realm.json`, recrie o Keycloak do zero. Isso apaga os
-usuários criados nele, menos os de demonstração:
+Depois de 10 senhas erradas, a conta fica bloqueada até 15 minutos (`429
+too_many_attempts`). A contagem fica na memória: reiniciar a API a apaga.
+
+`AUTH_SECRET` cifra a chave que assina os tokens. Se ela mudar, ninguém recebe um token
+novo até a chave antiga ser apagada; a API cria outra no próximo acesso:
 
 ```sh
-docker compose rm -sf keycloak
-docker volume rm aton_keycloak-data
-npm run dev:up
+docker compose exec timescaledb psql -U aton -d aton -c "DELETE FROM auth.jwks"
+docker compose up -d --force-recreate api
 ```
+
+A senha das contas de demonstração é a `DEMO_PASSWORD`, aplicada a cada `npm run dev:up`.
 
 ## Tempo real atrasado
 
