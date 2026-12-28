@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
-import { Button } from "@/_components/ui/common/button.tsx"
-import { CopyId } from "@/_components/ui/common/copy.tsx"
-import { Notice } from "@/_components/ui/layout/notice.tsx"
+import { Button } from "@/_components/ui/common/Button.tsx"
+import { CopyId } from "@/_components/ui/common/Copy.tsx"
+import { Notice } from "@/_components/ui/layout/Notice.tsx"
 import { api } from "@/_server/api.ts"
 
 export default async function HomePage() {

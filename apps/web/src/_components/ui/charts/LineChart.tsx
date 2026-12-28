@@ -4,8 +4,8 @@ import { line } from "d3-shape"
 import { siteDateTime, siteTime } from "@/_lib/shared/format.ts"
 import type { Point } from "@/_lib/energy/series.ts"
 import { timeTicks } from "@/_lib/energy/ticks.ts"
-import { Chart, NoData, type Sides } from "./chart.tsx"
-import styles from "./chart.module.css"
+import { Chart, NoData, type Sides } from "./Chart.tsx"
+import styles from "./Chart.module.css"
 
 const DIGITS = { kW: 2, "%": 1, "°C": 1, V: 1, Hz: 2, "W/m²": 0 }
 export type Unit = keyof typeof DIGITS

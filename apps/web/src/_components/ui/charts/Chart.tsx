@@ -9,7 +9,7 @@ import {
     type PointerEvent,
     type ReactNode,
 } from "react"
-import styles from "./chart.module.css"
+import styles from "./Chart.module.css"
 
 const HEIGHT = 240
 const MARGIN = { top: 24, right: 12, bottom: 24, left: 48 }

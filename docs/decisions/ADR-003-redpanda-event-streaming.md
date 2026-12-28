@@ -1,7 +1,5 @@
 # ADR-003: Redpanda como log de eventos
 
-**Estado:** aceita em 2026-12-26
-
 ## Contexto
 
 O fluxo precisa de retenção, replay, ordem por equipamento e consumers independentes.

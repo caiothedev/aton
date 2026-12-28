@@ -3,8 +3,8 @@
 import type { Alert, Site } from "@aton/api/schemas"
 import { useRouter } from "next/navigation"
 import { alertOutcome } from "@/_lib/monitoring/alerts.ts"
-import { AlertItem } from "./alerts.tsx"
-import { acknowledgeAlert } from "./site-feed.tsx"
+import { AlertItem } from "./Alerts.tsx"
+import { acknowledgeAlert } from "./SiteFeed.tsx"
 
 export function AlertHistory(props: {
     site: Site

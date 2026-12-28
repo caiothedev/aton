@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react"
-import { Busy } from "./busy.tsx"
+import { Busy } from "./Busy.tsx"
 
 const VARIANTS = {
     primary: "border-transparent bg-ink text-bg hover:bg-ink-hover",

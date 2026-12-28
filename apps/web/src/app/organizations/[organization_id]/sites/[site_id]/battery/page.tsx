@@ -4,8 +4,8 @@ import {
     Note,
     Section,
     Stats,
-} from "@/_components/ui/energy/energy.tsx"
-import { LineChart } from "@/_components/ui/charts/line-chart.tsx"
+} from "@/_components/ui/energy/Energy.tsx"
+import { LineChart } from "@/_components/ui/charts/LineChart.tsx"
 import { celsius, percent, siteDateTime } from "@/_lib/shared/format.ts"
 import type { PeriodKind } from "@/_lib/energy/period.ts"
 import { extreme, type Point } from "@/_lib/energy/series.ts"

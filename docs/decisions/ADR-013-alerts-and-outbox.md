@@ -1,7 +1,5 @@
 # ADR-013: Alertas por estado e outbox transacional
 
-**Estado:** aceita e implementada em 2026-12-27
-
 ## Contexto
 
 Alertas dependem de limites cadastrados, de leituras que chegam atrasadas e do tempo: a falta de comunicação é a ausência de eventos. Cada mudança precisa chegar a outros serviços sem que o banco e o Redpanda fiquem em desacordo.

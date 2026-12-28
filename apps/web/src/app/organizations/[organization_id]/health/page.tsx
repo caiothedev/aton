@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
-import { Clock } from "@/_components/ui/common/now.tsx"
-import { SystemHealthView } from "@/_components/ui/monitoring/system-health.tsx"
+import { Clock } from "@/_components/ui/common/Now.tsx"
+import { SystemHealthView } from "@/_components/ui/monitoring/SystemHealth.tsx"
 import { api } from "@/_server/api.ts"
 
 export const metadata: Metadata = { title: "Saúde do sistema" }

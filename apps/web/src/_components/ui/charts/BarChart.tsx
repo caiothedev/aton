@@ -4,8 +4,8 @@ import { kwh, siteTime } from "@/_lib/shared/format.ts"
 import { local } from "@/_lib/energy/period.ts"
 import type { Bucket, Granularity } from "@/_lib/energy/series.ts"
 import { monthLabel } from "@/_lib/energy/ticks.ts"
-import { Chart, Mark, NoData } from "./chart.tsx"
-import styles from "./chart.module.css"
+import { Chart, Mark, NoData } from "./Chart.tsx"
+import styles from "./Chart.module.css"
 
 const HOUR_MS = 3_600_000
 /** Espaço entre partes empilhadas, para separá-las sem depender da cor. */

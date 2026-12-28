@@ -1,7 +1,5 @@
 # ADR-016: Gráficos próprios em SVG
 
-**Estado:** aceita e implementada em 2026-12-27
-
 ## Contexto
 
 O [DESIGN.pt-br.md](../../DESIGN.pt-br.md) pede linha interrompida quando falta leitura, tooltip pelo teclado, rótulo direto nas séries e uma tabela equivalente para todo gráfico.

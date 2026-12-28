@@ -1,7 +1,5 @@
 # ADR-017: Contas próprias com a Better Auth
 
-**Estado:** aceita e implementada em 2026-12-27. Substitui o [ADR-010](ADR-010-oidc-authentication.md) e, no [ADR-015](ADR-015-web-session.md), a parte do login.
-
 ## Contexto
 
 O Keycloak era mais um serviço para operar, e a tela de entrada ficava fora do projeto e do nosso design. Queremos as contas dentro do Aton, sem escrever por conta própria a parte delicada: hash de senhas, sessões e assinatura de tokens.

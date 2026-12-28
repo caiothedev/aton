@@ -21,7 +21,7 @@ import {
 import Link from "next/link"
 import { useParams, usePathname, useSearchParams } from "next/navigation"
 import { useRef, useState, type ReactNode } from "react"
-import styles from "./shell.module.css"
+import styles from "./Shell.module.css"
 
 interface Item {
     href: string

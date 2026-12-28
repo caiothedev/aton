@@ -12,8 +12,8 @@ import {
     NameField,
     Select,
     textOf,
-} from "./form.tsx"
-import page from "@/_components/ui/layout/page.module.css"
+} from "./Form.tsx"
+import page from "@/_components/ui/layout/Page.module.css"
 
 const organizationUrl = (id: string) => `/organizations/${id}`
 

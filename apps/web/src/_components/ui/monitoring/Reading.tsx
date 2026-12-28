@@ -9,7 +9,7 @@ import {
     statusAt,
     type Status,
 } from "@/_lib/assets/state.ts"
-import { useNow } from "@/_components/ui/common/now.tsx"
+import { useNow } from "@/_components/ui/common/Now.tsx"
 
 /** Dado ausente é um travessão, nunca zero. */
 export const Missing = () => (

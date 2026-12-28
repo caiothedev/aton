@@ -1,7 +1,5 @@
 # ADR-004: TimescaleDB para séries temporais
 
-**Estado:** aceita em 2026-12-26
-
 ## Contexto
 
 As consultas são por equipamento e período, sobre dados que só crescem. O planejamento pede para decidir entre uma ou duas instâncias.

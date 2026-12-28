@@ -1,7 +1,5 @@
 # ADR-001: Arquitetura orientada a eventos
 
-**Estado:** aceita em 2026-12-26
-
 ## Contexto
 
 Dispositivos publicam sem parar, e quem consome (banco, alertas, previsão) tem ritmos e falhas próprios. A gravação não pode depender de todos estarem disponíveis.

@@ -1,7 +1,7 @@
 "use client"
 
 import { useFormStatus } from "react-dom"
-import { Busy } from "@/_components/ui/common/busy.tsx"
+import { Busy } from "@/_components/ui/common/Busy.tsx"
 
 export function PeriodButton() {
     const { pending } = useFormStatus()

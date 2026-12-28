@@ -1,14 +1,14 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { CopyId } from "@/_components/ui/common/copy.tsx"
+import { CopyId } from "@/_components/ui/common/Copy.tsx"
 import {
     AddMember,
     MemberActions,
     NewSite,
     RenameOrganization,
-} from "@/_components/ui/forms/organization-forms.tsx"
-import { PageHeader, Table } from "@/_components/ui/layout/page.tsx"
-import styles from "@/_components/ui/layout/page.module.css"
+} from "@/_components/ui/forms/OrganizationForms.tsx"
+import { PageHeader, Table } from "@/_components/ui/layout/Page.tsx"
+import styles from "@/_components/ui/layout/Page.module.css"
 import { canManage, ROLES } from "@/_lib/organization/roles.ts"
 import { api } from "@/_server/api.ts"
 

@@ -11,13 +11,13 @@ import {
     type PeriodKind,
 } from "@/_lib/energy/period.ts"
 import type { EnergyContext } from "@/_server/energy.ts"
-import styles from "./energy.module.css"
-import { PeriodButton } from "./period-button.tsx"
-import { LinkContent } from "@/_components/ui/common/busy.tsx"
-import { Clock } from "@/_components/ui/common/now.tsx"
-import { PageHeader, SimulatedLabel } from "@/_components/ui/layout/page.tsx"
-import page from "@/_components/ui/layout/page.module.css"
-import { Freshness, Missing } from "@/_components/ui/monitoring/reading.tsx"
+import styles from "./Energy.module.css"
+import { PeriodButton } from "./PeriodButton.tsx"
+import { LinkContent } from "@/_components/ui/common/Busy.tsx"
+import { Clock } from "@/_components/ui/common/Now.tsx"
+import { PageHeader, SimulatedLabel } from "@/_components/ui/layout/Page.tsx"
+import page from "@/_components/ui/layout/Page.module.css"
+import { Freshness, Missing } from "@/_components/ui/monitoring/Reading.tsx"
 
 const NAMES: Record<PeriodKind, string> = {
     day: "Dia",

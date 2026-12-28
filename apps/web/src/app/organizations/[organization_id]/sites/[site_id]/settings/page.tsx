@@ -1,12 +1,12 @@
 import type { Metadata } from "next"
-import { Details } from "@/_components/ui/common/details.tsx"
-import { EditSite } from "@/_components/ui/forms/organization-forms.tsx"
-import { PageHeader } from "@/_components/ui/layout/page.tsx"
-import page from "@/_components/ui/layout/page.module.css"
+import { Details } from "@/_components/ui/common/Details.tsx"
+import { EditSite } from "@/_components/ui/forms/OrganizationForms.tsx"
+import { PageHeader } from "@/_components/ui/layout/Page.tsx"
+import page from "@/_components/ui/layout/Page.module.css"
 import {
     DeleteTariff,
     TariffDialog,
-} from "@/_components/ui/forms/tariff-form.tsx"
+} from "@/_components/ui/forms/TariffForm.tsx"
 import { local } from "@/_lib/energy/period.ts"
 import { canManage } from "@/_lib/organization/roles.ts"
 import { dated, daysText, plainDate, priceText } from "@/_lib/energy/tariff.ts"

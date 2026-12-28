@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Shell } from "@/_components/ui/layout/shell.tsx"
+import { Shell } from "@/_components/ui/layout/Shell.tsx"
 import { api } from "@/_server/api.ts"
 
 export default async function OrganizationLayout(props: {

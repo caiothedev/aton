@@ -1,7 +1,5 @@
 # ADR-007: Go na ingestão e no processamento
 
-**Estado:** aceita em 2026-12-26
-
 ## Contexto
 
 Os dois serviços são de I/O concorrente, com memória limitada e desligamento correto.

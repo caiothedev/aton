@@ -12,8 +12,8 @@ import {
     type ReactNode,
 } from "react"
 import { SendError } from "@/_lib/shared/send.ts"
-import { Button, type Variant } from "@/_components/ui/common/button.tsx"
-import styles from "./form.module.css"
+import { Button, type Variant } from "@/_components/ui/common/Button.tsx"
+import styles from "./Form.module.css"
 
 /** Janela modal nativa: prende o foco, fecha com Esc e devolve o foco a quem abriu. */
 export function Dialog(props: {

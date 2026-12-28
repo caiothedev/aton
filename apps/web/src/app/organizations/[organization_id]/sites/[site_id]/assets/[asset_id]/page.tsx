@@ -2,16 +2,16 @@ import type { Metadata } from "next"
 import {
     CredentialActions,
     EditAsset,
-} from "@/_components/ui/forms/asset-forms.tsx"
-import { Details } from "@/_components/ui/common/details.tsx"
-import { Clock } from "@/_components/ui/common/now.tsx"
-import { PageHeader, SimulatedLabel } from "@/_components/ui/layout/page.tsx"
-import page from "@/_components/ui/layout/page.module.css"
+} from "@/_components/ui/forms/AssetForms.tsx"
+import { Details } from "@/_components/ui/common/Details.tsx"
+import { Clock } from "@/_components/ui/common/Now.tsx"
+import { PageHeader, SimulatedLabel } from "@/_components/ui/layout/Page.tsx"
+import page from "@/_components/ui/layout/Page.module.css"
 import {
     Activity,
     Freshness,
     Missing,
-} from "@/_components/ui/monitoring/reading.tsx"
+} from "@/_components/ui/monitoring/Reading.tsx"
 import { FIELD_INFO, FIELDS, fieldText } from "@/_lib/assets/configuration.ts"
 import { CREDENTIAL } from "@/_lib/assets/credential.ts"
 import { duration, siteDateTime } from "@/_lib/shared/format.ts"

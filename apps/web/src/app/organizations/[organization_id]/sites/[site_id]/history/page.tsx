@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
-import { BarChart } from "@/_components/ui/charts/bar-chart.tsx"
+import { BarChart } from "@/_components/ui/charts/BarChart.tsx"
 import {
     EnergyPage,
     Note,
     Section,
     Stats,
-} from "@/_components/ui/energy/energy.tsx"
+} from "@/_components/ui/energy/Energy.tsx"
 import type { PeriodKind } from "@/_lib/energy/period.ts"
 import { anyData, energyStat } from "@/_lib/energy/summary.ts"
 import { loadBars, openPage, type EnergyPageProps } from "@/_server/energy.ts"

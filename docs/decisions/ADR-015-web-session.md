@@ -1,7 +1,5 @@
 # ADR-015: Sessão do dashboard no servidor
 
-**Estado:** aceita e implementada em 2026-12-27. O [ADR-017](ADR-017-own-accounts.md) trocou o provedor OIDC por contas próprias; a sessão no servidor continua como descrita aqui.
-
 ## Contexto
 
 O dashboard entra pelo provedor OIDC e usa a API com um access token de 5 minutos. Um token ao alcance do JavaScript pode ser levado por qualquer script injetado na página.

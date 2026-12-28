@@ -3,13 +3,13 @@
 import type { Asset, AssetState, Site } from "@aton/api/schemas"
 import { useMemo } from "react"
 import { ASSET_TYPES } from "@/_lib/assets/state.ts"
-import { Alerts } from "./alerts.tsx"
-import { BatteryStatus } from "./battery.tsx"
-import { EnergyFlow } from "./flow.tsx"
-import { PageHeader, SimulatedLabel } from "@/_components/ui/layout/page.tsx"
-import page from "@/_components/ui/layout/page.module.css"
-import { Activity, Freshness } from "./reading.tsx"
-import { ConnectionBanner, useSiteFeed } from "./site-feed.tsx"
+import { Alerts } from "./Alerts.tsx"
+import { BatteryStatus } from "./Battery.tsx"
+import { EnergyFlow } from "./Flow.tsx"
+import { PageHeader, SimulatedLabel } from "@/_components/ui/layout/Page.tsx"
+import page from "@/_components/ui/layout/Page.module.css"
+import { Activity, Freshness } from "./Reading.tsx"
+import { ConnectionBanner, useSiteFeed } from "./SiteFeed.tsx"
 
 export function Overview(props: {
     site: Site

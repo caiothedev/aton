@@ -1,7 +1,5 @@
 # ADR-006: Control Plane modular em Fastify
 
-**Estado:** aceita em 2026-12-26
-
 ## Contexto
 
 Organizações, equipamentos, alertas e consultas precisam de uma API. O volume é muito menor que o da telemetria, e o desenvolvimento é individual.

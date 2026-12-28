@@ -2,8 +2,8 @@
 
 import { useActionState, type ReactNode } from "react"
 import { createAccount, login, type FormState } from "@/app/auth/actions.ts"
-import { Button } from "@/_components/ui/common/button.tsx"
-import { Failure, Field } from "./form.tsx"
+import { Button } from "@/_components/ui/common/Button.tsx"
+import { Failure, Field } from "./Form.tsx"
 
 type Action = (state: FormState, data: FormData) => Promise<FormState>
 

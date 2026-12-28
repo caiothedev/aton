@@ -1,7 +1,5 @@
 # ADR-018: Base dos aplicativos mobile e desktop
 
-**Estado:** aceita em 2026-12-28; só a base está implementada
-
 ## Contexto
 
 O planejamento prevê o mobile em React Native e o desktop em Tauri 2, para Windows, Linux e macOS. Faltava decidir como cada um entra no repositório.

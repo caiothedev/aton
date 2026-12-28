@@ -1,7 +1,5 @@
 # ADR-014: Tempo real por SSE, com avisos do banco
 
-**Estado:** aceita e implementada em 2026-12-27
-
 ## Contexto
 
 O dashboard precisa mostrar o estado dos equipamentos e os alertas sem ficar perguntando. Os dados só vão do servidor para o cliente, e cada usuário só pode ver as próprias organizações.

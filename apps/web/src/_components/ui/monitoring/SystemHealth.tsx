@@ -14,9 +14,9 @@ import {
     SERVICES,
 } from "@/_lib/monitoring/health.ts"
 import { elapsed } from "@/_lib/shared/format.ts"
-import { useNow } from "@/_components/ui/common/now.tsx"
-import { PageHeader, Table } from "@/_components/ui/layout/page.tsx"
-import page from "@/_components/ui/layout/page.module.css"
+import { useNow } from "@/_components/ui/common/Now.tsx"
+import { PageHeader, Table } from "@/_components/ui/layout/Page.tsx"
+import page from "@/_components/ui/layout/Page.module.css"
 
 const REFRESH_MS = 10_000
 const TIMEOUT_MS = 15_000

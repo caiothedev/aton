@@ -2,7 +2,7 @@ import type { AssetState, Configuration } from "@aton/api/schemas"
 import { TriangleAlert } from "lucide-react"
 import { action, magnitude, direction } from "@/_lib/monitoring/flow.ts"
 import { percent } from "@/_lib/shared/format.ts"
-import { Freshness, Missing } from "./reading.tsx"
+import { Freshness, Missing } from "./Reading.tsx"
 
 const VALUE = "text-[16px]/6 font-semibold tabular-nums"
 

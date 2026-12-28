@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import page from "./page.module.css"
+import page from "./Page.module.css"
 
 /** Bloco no lugar de um conteúdo; as dimensões vêm nas classes. */
 const Bone = ({ className }: { className: string }) => (

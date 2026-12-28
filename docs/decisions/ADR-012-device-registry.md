@@ -1,7 +1,5 @@
 # ADR-012: Cadastro de equipamentos no PostgreSQL
 
-**Estado:** aceita e implementada em 2026-12-26. Substitui, no [ADR-009](ADR-009-device-identity.md), onde a credencial fica e como é trocada.
-
 ## Contexto
 
 As credenciais viviam dentro do EMQX e em um arquivo local. Recriar o container perdia o cadastro, e uma queda abrupta podia desfazer uma revogação recente.

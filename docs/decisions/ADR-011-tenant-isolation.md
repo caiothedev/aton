@@ -1,7 +1,5 @@
 # ADR-011: Isolamento entre organizações
 
-**Estado:** aceita e implementada em 2026-12-26.
-
 ## Contexto
 
 Todas as organizações dividem o mesmo banco. Um filtro esquecido em uma consulta exporia dados de outra.

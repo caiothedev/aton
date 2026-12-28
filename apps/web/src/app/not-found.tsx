@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { buttonClass } from "@/_components/ui/common/button.tsx"
-import { Notice } from "@/_components/ui/layout/notice.tsx"
+import { buttonClass } from "@/_components/ui/common/Button.tsx"
+import { Notice } from "@/_components/ui/layout/Notice.tsx"
 
 export default function NotFoundPage() {
     return (

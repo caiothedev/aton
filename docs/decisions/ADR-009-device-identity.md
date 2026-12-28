@@ -1,7 +1,5 @@
 # ADR-009: Identidade e credencial por equipamento
 
-**Estado:** aceita em 2026-12-26. O [ADR-012](ADR-012-device-registry.md) mudou onde a credencial fica e como é trocada.
-
 ## Contexto
 
 Os equipamentos simulados dividiam uma credencial que publicava em qualquer

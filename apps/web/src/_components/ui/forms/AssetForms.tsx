@@ -10,8 +10,8 @@ import {
 } from "@/_lib/assets/configuration.ts"
 import { send, SendError } from "@/_lib/shared/send.ts"
 import { ASSET_TYPES } from "@/_lib/assets/state.ts"
-import { CopyId } from "@/_components/ui/common/copy.tsx"
-import { Button } from "@/_components/ui/common/button.tsx"
+import { CopyId } from "@/_components/ui/common/Copy.tsx"
+import { Button } from "@/_components/ui/common/Button.tsx"
 import {
     Dialog,
     Field,
@@ -21,9 +21,9 @@ import {
     numberOf,
     Select,
     textOf,
-} from "./form.tsx"
-import styles from "./form.module.css"
-import page from "@/_components/ui/layout/page.module.css"
+} from "./Form.tsx"
+import styles from "./Form.module.css"
+import page from "@/_components/ui/layout/Page.module.css"
 
 type AssetType = Asset["type"]
 

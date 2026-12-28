@@ -2,7 +2,7 @@
 
 import { Check, Copy } from "lucide-react"
 import { useState } from "react"
-import { Button } from "./button.tsx"
+import { Button } from "./Button.tsx"
 
 /** Um identificador com botão de copiar. */
 export function CopyId({ value, label }: { value: string; label: string }) {

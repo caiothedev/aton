@@ -1,6 +1,6 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import styles from "./page.module.css"
+import styles from "./Page.module.css"
 
 export function PageHeader(props: {
     title: string

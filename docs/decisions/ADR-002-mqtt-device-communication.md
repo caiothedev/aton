@@ -1,7 +1,5 @@
 # ADR-002: MQTT para comunicação com dispositivos
 
-**Estado:** aceita em 2026-12-26
-
 ## Contexto
 
 Dispositivos de energia têm conexão instável e pouca capacidade. MQTT é o protocolo comum no setor.

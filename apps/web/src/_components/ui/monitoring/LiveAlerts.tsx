@@ -1,9 +1,9 @@
 "use client"
 
 import type { AssetState, Site } from "@aton/api/schemas"
-import { Alerts } from "./alerts.tsx"
-import page from "@/_components/ui/layout/page.module.css"
-import { ConnectionBanner, useSiteFeed } from "./site-feed.tsx"
+import { Alerts } from "./Alerts.tsx"
+import page from "@/_components/ui/layout/Page.module.css"
+import { ConnectionBanner, useSiteFeed } from "./SiteFeed.tsx"
 
 /** Os alertas que ainda pedem atenção, em tempo real. */
 export function LiveAlerts(props: {

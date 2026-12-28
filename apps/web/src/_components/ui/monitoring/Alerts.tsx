@@ -15,9 +15,9 @@ import {
     SEVERITY_LABEL,
 } from "@/_lib/monitoring/alerts.ts"
 import { elapsed, siteDateTime } from "@/_lib/shared/format.ts"
-import { Button } from "@/_components/ui/common/button.tsx"
-import { useNow } from "@/_components/ui/common/now.tsx"
-import { AlertsSkeleton } from "@/_components/ui/layout/skeleton.tsx"
+import { Button } from "@/_components/ui/common/Button.tsx"
+import { useNow } from "@/_components/ui/common/Now.tsx"
+import { AlertsSkeleton } from "@/_components/ui/layout/Skeleton.tsx"
 
 const ICONS: Record<Alert["severity"], LucideIcon> = {
     critical: OctagonAlert,

@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { LinkContent } from "@/_components/ui/common/busy.tsx"
-import styles from "./energy.module.css"
+import { LinkContent } from "@/_components/ui/common/Busy.tsx"
+import styles from "./Energy.module.css"
 
 /** Opções que trocam o endereço; a atual fica marcada. */
 export function Filters(props: {

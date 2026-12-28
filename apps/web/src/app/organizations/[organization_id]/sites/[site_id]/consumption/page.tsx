@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
-import { BarChart } from "@/_components/ui/charts/bar-chart.tsx"
-import { EnergyPage, Section, Stats } from "@/_components/ui/energy/energy.tsx"
-import { LineChart } from "@/_components/ui/charts/line-chart.tsx"
+import { BarChart } from "@/_components/ui/charts/BarChart.tsx"
+import { EnergyPage, Section, Stats } from "@/_components/ui/energy/Energy.tsx"
+import { LineChart } from "@/_components/ui/charts/LineChart.tsx"
 import type { PeriodKind } from "@/_lib/energy/period.ts"
 import { anyData, energyStat, peakStat } from "@/_lib/energy/summary.ts"
 import {

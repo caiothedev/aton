@@ -4,9 +4,9 @@ import type { Site, Tariff, TariffPeriod } from "@aton/api/schemas"
 import { useState } from "react"
 import { send, SendError } from "@/_lib/shared/send.ts"
 import { periodsProblem, plainDate, WEEK } from "@/_lib/energy/tariff.ts"
-import { Button } from "@/_components/ui/common/button.tsx"
-import { Field, FormDialog, NameField, numberOf, textOf } from "./form.tsx"
-import styles from "./form.module.css"
+import { Button } from "@/_components/ui/common/Button.tsx"
+import { Field, FormDialog, NameField, numberOf, textOf } from "./Form.tsx"
+import styles from "./Form.module.css"
 
 const tariffUrl = (site: Site, validFrom: string) =>
     `/organizations/${site.organization_id}/sites/${site.id}/tariffs/${validFrom}`

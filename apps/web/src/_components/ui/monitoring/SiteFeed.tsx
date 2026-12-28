@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { SiteFeed } from "@/_lib/monitoring/feed.ts"
 import { siteTime } from "@/_lib/shared/format.ts"
 import { send } from "@/_lib/shared/send.ts"
-import { serverClock } from "@/_components/ui/common/now.tsx"
+import { serverClock } from "@/_components/ui/common/Now.tsx"
 
 /** Dá tempo a uma saída em curso, mesmo pedida antes de a página ficar interativa. */
 const RELOAD_DELAY_MS = 1_500

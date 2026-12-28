@@ -1,7 +1,5 @@
 # ADR-005: Processamento idempotente
 
-**Estado:** aceita em 2026-12-26
-
 ## Contexto
 
 A entrega é at-least-once em todos os trechos: reinícios e reenvios produzem duplicatas.
