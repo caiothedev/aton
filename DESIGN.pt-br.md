@@ -1,4 +1,4 @@
-# DESIGN
+# GUIA VISUAL - ᴘᴛ
 
 Identidade visual e regras de interface do Aton. Vale para web, desktop e mobile. Os requisitos de produto estão em [docs/PLANEJAMENTO.md](docs/PLANEJAMENTO.md), seção 12.
 

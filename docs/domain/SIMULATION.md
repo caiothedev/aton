@@ -1,27 +1,20 @@
-# Simulação
+# Simulação - ᴘᴛ
 
-Como o simulador gera os dados, e o que ele simplifica. O objetivo é telemetria
-coerente para desenvolver e testar a plataforma, não precisão de engenharia.
+Como o simulador gera os dados, e o que ele simplifica. O objetivo é telemetria coerente para desenvolver e testar a plataforma, não precisão de engenharia.
 
 ## Instalação simulada
 
-Quatro equipamentos medem a cada minuto: geração solar, bateria, consumo e
-conexão com a rede. Em todo instante vale, dentro da instalação:
+Quatro equipamentos medem a cada minuto: geração solar, bateria, consumo e conexão com a rede. Em todo instante vale, dentro da instalação:
 
 ```text
 solar + rede = consumo + bateria
 ```
 
-A rede é positiva importando, e a bateria, carregando. Uma leitura descreve o
-início do intervalo: a potência vale até a próxima leitura, e SOC e energia
-acumulada ainda não a incluem.
+A rede é positiva importando, e a bateria, carregando. Uma leitura descreve o início do intervalo: a potência vale até a próxima leitura, e SOC e energia acumulada ainda não a incluem.
 
 ## Estratégia de referência
 
-Autoconsumo: a bateria guarda a sobra solar e cobre a falta; a rede completa até
-os limites da conexão. Além deles, a geração excedente é cortada e o consumo sem
-fonte fica sem atendimento. Sem rede, os limites são zero e a instalação opera
-isolada. Esta é a estratégia com que o otimizador será comparado.
+Autoconsumo: a bateria guarda a sobra solar e cobre a falta; a rede completa até os limites da conexão. Além deles, a geração excedente é cortada e o consumo sem fonte fica sem atendimento. Sem rede, os limites são zero e a instalação opera isolada. Esta é a estratégia com que o otimizador será comparado.
 
 ## Modelos e hipóteses
 
@@ -33,13 +26,11 @@ isolada. Esta é a estratégia com que o otimizador será comparado.
 | Consumo     | Perfil de 24 horas, variação gradual e picos                      | O mesmo perfil todos os dias da semana                                                   |
 | Rede        | Limites de importação e exportação, tensão e frequência oscilando | Tensão não reage à potência; a queda e a volta são instantâneas                          |
 
-O SOC é um percentual da capacidade atual, já reduzida pelo SOH. A equação está na
-seção 11.3 do [planejamento](../PLANEJAMENTO.md).
+O SOC é um percentual da capacidade atual, já reduzida pelo SOH. A equação está na seção 11.3 do [planejamento](../PLANEJAMENTO.md).
 
 ## Cenários
 
-Ficam em `apps-simulation/simulator/scenarios`. Cada um usa a própria instalação,
-então podem rodar juntos sem misturar séries.
+Ficam em `apps-simulation/simulator/scenarios`. Cada um usa a própria instalação, então podem rodar juntos sem misturar séries.
 
 | Cenário              | O que acontece                                                               |
 | -------------------- | ---------------------------------------------------------------------------- |
@@ -53,8 +44,7 @@ então podem rodar juntos sem misturar séries.
 | `offline-device`     | Bateria sem comunicação das 8h às 10h30; 5% das leituras de consumo perdidas |
 | `unreliable-network` | 10% de duplicatas; 30% das mensagens com até 30 min de atraso, fora de ordem |
 
-Um cenário novo declara `"extends"` e só o que muda. Objetos são combinados;
-listas são substituídas. Os horários em `events` contam horas desde o início.
+Um cenário novo declara `"extends"` e só o que muda. Objetos são combinados; listas são substituídas. Os horários em `events` contam horas desde o início.
 
 | Evento            | Efeito                                         | Parâmetros próprios |
 | ----------------- | ---------------------------------------------- | ------------------- |
@@ -65,32 +55,18 @@ listas são substituídas. Os horários em `events` contam horas desde o início
 | `duplicated`      | Mensagem enviada duas vezes                    |                     |
 | `delayed`         | Mensagem enviada depois                        | `max_delay_seconds` |
 
-Os quatro últimos são falhas do equipamento ou da conexão e aceitam `asset_id` e
-`probability`. Eles são aplicados depois da física: o mesmo cenário sem falhas
-mostra o que de fato ocorreu.
+Os quatro últimos são falhas do equipamento ou da conexão e aceitam `asset_id` e `probability`. Eles são aplicados depois da física: o mesmo cenário sem falhas mostra o que de fato ocorreu.
 
 ## Simulação contínua
 
-`--live` recalcula a instalação desde o início do cenário, sem enviar o que é mais
-antigo que `--history-hours` (24 por padrão), e depois segue o relógio. SOC,
-desgaste e energia acumulada continuam de onde estavam, e o que já tinha sido
-enviado é reconhecido como reenvio.
+`--live` recalcula a instalação desde o início do cenário, sem enviar o que é mais antigo que `--history-hours` (24 por padrão), e depois segue o relógio. SOC, desgaste e energia acumulada continuam de onde estavam, e o que já tinha sido enviado é reconhecido como reenvio.
 
-Sem `--live`, os cenários começam em 15 de janeiro de 2026. A plataforma apaga leituras
-com mais de 1 ano, então, a partir de janeiro de 2027, use `--live` ou um `--start` mais
-recente para que elas permaneçam.
+Sem `--live`, os cenários começam em 15 de janeiro de 2026. A plataforma apaga leituras com mais de 1 ano, então, a partir de janeiro de 2027, use `--live` ou um `--start` mais recente para que elas permaneçam.
 
-Se ficar parada por mais tempo que o histórico pedido, sobra um buraco na série;
-aumente `--history-hours` para cobri-lo. O recálculo de quase um ano levou 6
-segundos, ou 40 em cenários com falhas de equipamento.
+Se ficar parada por mais tempo que o histórico pedido, sobra um buraco na série; aumente `--history-hours` para cobri-lo. O recálculo de quase um ano levou 6 segundos, ou 40 em cenários com falhas de equipamento.
 
-Os `events` contam a partir do início do cenário e normalmente já passaram. Para
-vê-los ao vivo, use `--start` com um horário recente, com fuso. Isso inicia outra
-série: use também outra `--organization`.
+Os `events` contam a partir do início do cenário e normalmente já passaram. Para vê-los ao vivo, use `--start` com um horário recente, com fuso. Isso inicia outra série: use também outra `--organization`.
 
 ## Reprodutibilidade
 
-A mesma configuração gera as mesmas mensagens, inclusive os `event_id`. Cada
-modelo e cada falha tem o próprio gerador aleatório. Aumentar `--hours` continua a
-simulação anterior em vez de criar outra. Mudar qualquer outro parâmetro gera
-novos `event_id` e, portanto, novas leituras.
+A mesma configuração gera as mesmas mensagens, inclusive os `event_id`. Cada modelo e cada falha tem o próprio gerador aleatório. Aumentar `--hours` continua a simulação anterior em vez de criar outra. Mudar qualquer outro parâmetro gera novos `event_id` e, portanto, novas leituras.
