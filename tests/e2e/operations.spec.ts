@@ -178,7 +178,7 @@ test("cada papel vê só as ações que pode executar", async ({ page, browser }
         baseURL: String(project.use.baseURL),
     })
     const carla = await context.newPage()
-    await carla.goto("/")
+    await carla.goto("/auth/login")
     await submitLogin(carla, "carla")
     await carla.waitForURL((url) => !url.pathname.startsWith("/auth/"))
     const { id } = await (await carla.request.get("/api/v1/me")).json()

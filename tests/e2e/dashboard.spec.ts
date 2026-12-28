@@ -243,7 +243,9 @@ test.describe("sessão", () => {
     })
 
     test("quem não participa de nada vê o próprio ID", async ({ page }) => {
-        await signIn(page, "bruno", "/")
+        await page.goto("/auth/login")
+        await submitLogin(page, "bruno")
+        await expect(page).toHaveURL("/")
         const me = await (await page.request.get("/api/v1/me")).json()
         await expect(page.getByText(me.id)).toBeVisible()
     })
@@ -328,6 +330,30 @@ test.describe("repasse à API", () => {
         )
         expect(events).toEqual(["state", "state", "state", "state"])
     })
+})
+
+test("a página inicial apresenta o produto e leva ao painel quem já entrou", async ({
+    page,
+}) => {
+    await page.goto("/")
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+    await page.getByRole("button", { name: "Inversor sem dados" }).click()
+    await expect(page.getByText("Geração solar: Sem dados")).toBeAttached()
+    const { violations } = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+        .analyze()
+    expect(violations).toEqual([])
+    const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+
+    await page.getByRole("link", { name: "Entrar" }).click()
+    await submitLogin(page, "ana")
+    await expect(page).toHaveURL(SITE)
+    await page.goto("/")
+    await expect(page).toHaveURL(SITE)
+    expect(problems).toEqual([])
 })
 
 test("o cabeçalho não empurra nada para fora da tela", async ({ page }) => {

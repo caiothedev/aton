@@ -30,6 +30,10 @@
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
 
+    --text-display: 40px;
+    --text-display--line-height: 44px;
+    --text-display--letter-spacing: -0.02em;
+    --text-display--font-weight: 600;
     --text-metric: 28px;
     --text-metric--line-height: 32px;
     --text-metric--letter-spacing: -0.02em;

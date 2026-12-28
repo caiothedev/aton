@@ -67,7 +67,7 @@ Single typeface: [Inter](https://fonts.google.com/specimen/Inter), weights 400, 
 
 | Style     | Size / line height | Weight | Tracking | Use                                    |
 | --------- | ------------------ | ------ | -------- | -------------------------------------- |
-| `display` | 40 / 44            | 600    | -0.02em  | Main metric of the screen, one at most |
+| `display` | 40 / 44            | 600    | -0.02em  | Main metric or page title, one at most |
 | `metric`  | 28 / 32            | 600    | -0.02em  | Other metrics                          |
 | `title`   | 24 / 32            | 600    | -0.015em | Page title                             |
 | `heading` | 16 / 24            | 600    | -0.005em | Section or panel title                 |
@@ -346,6 +346,10 @@ Source of truth for the code. Components use tokens, never loose values. They li
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
 
+    --text-display: 40px;
+    --text-display--line-height: 44px;
+    --text-display--letter-spacing: -0.02em;
+    --text-display--font-weight: 600;
     --text-metric: 28px;
     --text-metric--line-height: 32px;
     --text-metric--letter-spacing: -0.02em;

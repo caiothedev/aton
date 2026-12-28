@@ -1,10 +1,20 @@
+import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { Button } from "@/_components/ui/common/Button.tsx"
 import { CopyId } from "@/_components/ui/common/Copy.tsx"
+import { Landing } from "@/_components/ui/landing/Landing.tsx"
 import { Notice } from "@/_components/ui/layout/Notice.tsx"
 import { api } from "@/_server/api.ts"
+import { sessionId, sessions } from "@/_server/session.ts"
+
+export const metadata: Metadata = {
+    title: { absolute: "Aton | Plataforma distribuída de energia" },
+}
 
 export default async function HomePage() {
+    // Quem já entrou vai direto ao painel.
+    if (!(await sessions.accessToken(await sessionId()))) return <Landing />
+
     const [first] = await api.organizations()
     if (first) redirect(`/organizations/${first.id}`)
     const me = await api.me()

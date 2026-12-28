@@ -65,7 +65,7 @@ Fonte única: [Inter](https://fonts.google.com/specimen/Inter), pesos 400, 500 e
 
 | Estilo    | Tamanho / linha | Peso | Tracking | Uso                                       |
 | --------- | --------------- | ---- | -------- | ----------------------------------------- |
-| `display` | 40 / 44         | 600  | -0,02em  | Indicador principal da tela, no máximo um |
+| `display` | 40 / 44         | 600  | -0,02em  | Indicador ou título principal, no máx. um |
 | `metric`  | 28 / 32         | 600  | -0,02em  | Demais indicadores                        |
 | `title`   | 24 / 32         | 600  | -0,015em | Título da página                          |
 | `heading` | 16 / 24         | 600  | -0,005em | Título de seção ou painel                 |
@@ -342,6 +342,10 @@ Fonte de verdade para o código. Componentes usam tokens, nunca valores soltos. 
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
 
+    --text-display: 40px;
+    --text-display--line-height: 44px;
+    --text-display--letter-spacing: -0.02em;
+    --text-display--font-weight: 600;
     --text-metric: 28px;
     --text-metric--line-height: 32px;
     --text-metric--letter-spacing: -0.02em;
