@@ -3,7 +3,7 @@
 Este documento define as regras que agentes de IA devem seguir ao trabalhar neste repositório. O objetivo é manter consistência, qualidade, segurança e escalabilidade em toda a aplicação.
 
 Leia [docs/PLANEJAMENTO.md](docs/PLANEJAMENTO.md) antes de mudar o sistema e
-[DESIGN.md](DESIGN.md) antes de mudar a interface.
+[DESIGN.pt-br.md](DESIGN.pt-br.md) antes de mudar a interface.
 
 ## Convenções
 

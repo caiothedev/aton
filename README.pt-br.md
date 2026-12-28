@@ -1,6 +1,10 @@
 # ATON - ᴘᴛ
 
-Plataforma distribuída de energia: recebe telemetria de instalações com geração solar, bateria, consumo e rede, valida, processa e guarda o histórico. Os dados vêm de um simulador; **não use este projeto para controlar equipamentos reais**.
+<p align="center">
+    <img src="./docs/screenshots/readme-cover.jpg" width="220px">
+</p>
+
+Plataforma distribuída de energia: recebe telemetria de instalações com geração solar, bateria, consumo e rede, valida, processa e guarda o histórico. Os dados vêm de um simulador; **por enquanto, não use este projeto para controlar equipamentos reais,** espere a versão de estável (produção) e a documentação de segurança.
 
 O que existe hoje é o fluxo de telemetria, do dispositivo ao banco, a API, com cadastros, tarifas, consulta da telemetria, alertas e tempo real, e o dashboard, com a visão geral, as páginas de energia, os alertas e a administração:
 
@@ -138,7 +142,7 @@ docker compose exec redpanda rpk group describe telemetry-processor
 
 ## Documentação
 
-- [Planejamento](docs/PLANEJAMENTO.md) e [design da interface](DESIGN.md)
+- [Planejamento](docs/PLANEJAMENTO.md) e [design da interface](DESIGN.pt-br.md)
 - [Arquitetura, garantias e limitações](docs/architecture/SYSTEM_DESIGN.md)
 - [Contratos de eventos](docs/architecture/EVENT_CONTRACTS.md)
 - [Simulação: modelos, hipóteses e cenários](docs/domain/SIMULATION.md)

@@ -7,9 +7,9 @@ Comandos para o ambiente local. As métricas estão em `http://127.0.0.1:9101/me
 Sinal: `aton_processor_consumer_lag` cresce sem voltar.
 
 1. Veja se há repetições: `aton_processor_retries_total` e os logs do processador.
-  - `database_write`: o banco está fora ou lento. O processador continua sozinho quando ele volta; nada foi perdido.
-  - `dead_letter`: o Redpanda não aceita escrita.
-2. Sem repetições, a carga passou da capacidade. O consumo aceita até 6 processadores, o número de partições. Réplicas não publicam porta, mas o lag  em `:9102` é o do grupo inteiro. Para acrescentar duas:
+    - `database_write`: o banco está fora ou lento. O processador continua sozinho quando ele volta; nada foi perdido.
+    - `dead_letter`: o Redpanda não aceita escrita.
+2. Sem repetições, a carga passou da capacidade. O consumo aceita até 6 processadores, o número de partições. Réplicas não publicam porta, mas o lag em `:9102` é o do grupo inteiro. Para acrescentar duas:
 
 ```sh
 docker compose up -d --no-recreate --scale telemetry-processor-replica=2 telemetry-processor-replica
@@ -25,6 +25,7 @@ docker compose exec redpanda rpk group describe telemetry-processor
 Sinal: `aton_processor_events_dead_letter_total` aumenta.
 
 1. Veja os registros e o motivo, sem alterar nada:
+
     ```sh
     npm run dlq:replay
     ```

@@ -4,7 +4,7 @@
 
 ## Contexto
 
-O [DESIGN.md](../../DESIGN.md) pede linha interrompida quando falta leitura, tooltip pelo teclado, rótulo direto nas séries e uma tabela equivalente para todo gráfico.
+O [DESIGN.pt-br.md](../../DESIGN.pt-br.md) pede linha interrompida quando falta leitura, tooltip pelo teclado, rótulo direto nas séries e uma tabela equivalente para todo gráfico.
 
 ## Decisão
 

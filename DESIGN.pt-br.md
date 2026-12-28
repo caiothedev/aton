@@ -16,17 +16,17 @@ Identidade visual e regras de interface do Aton. Vale para web, desktop e mobile
 
 ### 2.1 Base
 
-| Token | Valor | Uso | Contraste no branco |
-|---|---|---|---|
-| `--color-bg` | `#ffffff` | Fundo de toda a aplicação | - |
-| `--color-ink` | `#1c1d1f` | Texto principal, ícones, ação primária, foco | 16,9:1 |
-| `--color-ink-hover` | `#34363a` | Hover da ação primária | 12,1:1 |
-| `--color-text-secondary` | `#565a60` | Rótulos, descrições, texto de apoio | 6,9:1 |
-| `--color-text-muted` | `#696d74` | Timestamps, eixos, placeholder | 5,2:1 |
-| `--color-border-control` | `#868a91` | Borda de inputs, checkbox e botão secundário | 3,5:1 |
-| `--color-border` | `#e3e5e8` | Divisores e contorno de painéis | decorativo |
-| `--color-surface` | `#f7f8f9` | Hover de linha, cabeçalho de tabela, skeleton | - |
-| `--color-surface-strong` | `#f0f1f3` | Item selecionado, trilho de medidor | - |
+| Token                    | Valor     | Uso                                           | Contraste no branco |
+| ------------------------ | --------- | --------------------------------------------- | ------------------- |
+| `--color-bg`             | `#ffffff` | Fundo de toda a aplicação                     | -                   |
+| `--color-ink`            | `#1c1d1f` | Texto principal, ícones, ação primária, foco  | 16,9:1              |
+| `--color-ink-hover`      | `#34363a` | Hover da ação primária                        | 12,1:1              |
+| `--color-text-secondary` | `#565a60` | Rótulos, descrições, texto de apoio           | 6,9:1               |
+| `--color-text-muted`     | `#696d74` | Timestamps, eixos, placeholder                | 5,2:1               |
+| `--color-border-control` | `#868a91` | Borda de inputs, checkbox e botão secundário  | 3,5:1               |
+| `--color-border`         | `#e3e5e8` | Divisores e contorno de painéis               | decorativo          |
+| `--color-surface`        | `#f7f8f9` | Hover de linha, cabeçalho de tabela, skeleton | -                   |
+| `--color-surface-strong` | `#f0f1f3` | Item selecionado, trilho de medidor           | -                   |
 
 - O fundo da página é sempre `#ffffff`. Os cinzas claros marcam estados e regiões pequenas, nunca a página inteira.
 - `#000000` não é usado. O ponto mais escuro é `#1c1d1f`.
@@ -36,12 +36,12 @@ Identidade visual e regras de interface do Aton. Vale para web, desktop e mobile
 
 A cor pertence à entidade. Solar tem a mesma cor em toda tela, mesmo quando um filtro esconde as outras séries.
 
-| Token | Valor | Entidade | Ícone (Lucide) |
-|---|---|---|---|
-| `--color-solar` | `#b97700` | Geração solar | `sun` |
-| `--color-battery` | `#0d9488` | Bateria | `battery` |
-| `--color-grid` | `#4a5fe0` | Rede elétrica | `utility-pole` |
-| `--color-load` | `#1c1d1f` | Consumo | `plug` |
+| Token             | Valor     | Entidade      | Ícone (Lucide) |
+| ----------------- | --------- | ------------- | -------------- |
+| `--color-solar`   | `#b97700` | Geração solar | `sun`          |
+| `--color-battery` | `#0d9488` | Bateria       | `battery`      |
+| `--color-grid`    | `#4a5fe0` | Rede elétrica | `utility-pole` |
+| `--color-load`    | `#1c1d1f` | Consumo       | `plug`         |
 
 O consumo usa a tinta da marca porque é a referência com que as demais fontes são comparadas.
 
@@ -51,10 +51,10 @@ O consumo usa a tinta da marca porque é a referência com que as demais fontes 
 
 ### 2.3 Status
 
-| Token | Valor | Fundo | Uso | Ícone |
-|---|---|---|---|---|
-| `--color-warning` | `#a84300` | `#fdf4ec` | Atenção: exige acompanhamento | `triangle-alert` |
-| `--color-critical` | `#b42318` | `#fdf1f0` | Crítico, erro, ação destrutiva | `octagon-alert` |
+| Token              | Valor     | Fundo     | Uso                            | Ícone            |
+| ------------------ | --------- | --------- | ------------------------------ | ---------------- |
+| `--color-warning`  | `#a84300` | `#fdf4ec` | Atenção: exige acompanhamento  | `triangle-alert` |
+| `--color-critical` | `#b42318` | `#fdf1f0` | Crítico, erro, ação destrutiva | `octagon-alert`  |
 
 - Informação, sucesso e operação normal usam tinta, com ícone e texto. Não há verde de sucesso nem azul de informação.
 - Status sempre combina **ícone, texto e cor**. Nunca cor sozinha.
@@ -63,15 +63,15 @@ O consumo usa a tinta da marca porque é a referência com que as demais fontes 
 
 Fonte única: [Inter](https://fonts.google.com/specimen/Inter), pesos 400, 500 e 600. No Next.js, carregue com `next/font/google`; no desktop e no mobile, empacote a fonte com o aplicativo.
 
-| Estilo | Tamanho / linha | Peso | Tracking | Uso |
-|---|---|---|---|---|
-| `display` | 40 / 44 | 600 | -0,02em | Indicador principal da tela, no máximo um |
-| `metric` | 28 / 32 | 600 | -0,02em | Demais indicadores |
-| `title` | 24 / 32 | 600 | -0,015em | Título da página |
-| `heading` | 16 / 24 | 600 | -0,005em | Título de seção ou painel |
-| `body` | 14 / 20 | 400 | 0 | Texto padrão, tabelas, inputs |
-| `label` | 14 / 20 | 500 | 0 | Botões, navegação, rótulos de campo |
-| `caption` | 12 / 16 | 400 | 0 | Unidades, timestamps, eixos |
+| Estilo    | Tamanho / linha | Peso | Tracking | Uso                                       |
+| --------- | --------------- | ---- | -------- | ----------------------------------------- |
+| `display` | 40 / 44         | 600  | -0,02em  | Indicador principal da tela, no máximo um |
+| `metric`  | 28 / 32         | 600  | -0,02em  | Demais indicadores                        |
+| `title`   | 24 / 32         | 600  | -0,015em | Título da página                          |
+| `heading` | 16 / 24         | 600  | -0,005em | Título de seção ou painel                 |
+| `body`    | 14 / 20         | 400  | 0        | Texto padrão, tabelas, inputs             |
+| `label`   | 14 / 20         | 500  | 0        | Botões, navegação, rótulos de campo       |
+| `caption` | 12 / 16         | 400  | 0        | Unidades, timestamps, eixos               |
 
 - 12 px é o tamanho mínimo.
 - Em telas de toque, inputs usam 16 px, para o iOS não aplicar zoom.
@@ -98,29 +98,29 @@ Fonte única: [Inter](https://fonts.google.com/specimen/Inter), pesos 400, 500 e
 
 ## 5. Layout
 
-| Faixa | Largura | Navegação | Conteúdo |
-|---|---|---|---|
-| Compacta | até 767 px | Barra inferior com 4 destinos e "Mais" | 1 coluna, margem 16 |
-| Média | 768 a 1199 px | Lateral recolhida, só ícones com tooltip, 64 px | Até 2 colunas, margem 24 |
-| Ampla | 1200 px ou mais | Lateral aberta, 240 px | 12 colunas, margem 32, máximo 1440 px |
+| Faixa    | Largura         | Navegação                                       | Conteúdo                              |
+| -------- | --------------- | ----------------------------------------------- | ------------------------------------- |
+| Compacta | até 767 px      | Barra inferior com 4 destinos e "Mais"          | 1 coluna, margem 16                   |
+| Média    | 768 a 1199 px   | Lateral recolhida, só ícones com tooltip, 64 px | Até 2 colunas, margem 24              |
+| Ampla    | 1200 px ou mais | Lateral aberta, 240 px                          | 12 colunas, margem 32, máximo 1440 px |
 
 A lateral é branca, separada por uma borda. O seletor de organização e instalação fica no topo dela; nas telas compactas, no topo da página.
 
 As 11 páginas são agrupadas assim:
 
-| Grupo | Nome na interface | Nome no planejamento |
-|---|---|---|
-| Operação | Visão geral | Overview |
-| Operação | Alertas e incidentes | Alerts & Incidents |
-| Operação | Planos de energia | Energy Plans |
-| Energia | Geração solar | Solar Generation |
-| Energia | Bateria | Battery Management |
-| Energia | Consumo | Energy Consumption |
-| Energia | Rede elétrica | Grid Monitoring |
-| Energia | Histórico | Historical Analytics |
-| Sistema | Equipamentos | Device Management |
-| Sistema | Saúde do sistema | System Health |
-| Sistema | Organização | Organization Settings |
+| Grupo    | Nome na interface    | Nome no planejamento  |
+| -------- | -------------------- | --------------------- |
+| Operação | Visão geral          | Overview              |
+| Operação | Alertas e incidentes | Alerts & Incidents    |
+| Operação | Planos de energia    | Energy Plans          |
+| Energia  | Geração solar        | Solar Generation      |
+| Energia  | Bateria              | Battery Management    |
+| Energia  | Consumo              | Energy Consumption    |
+| Energia  | Rede elétrica        | Grid Monitoring       |
+| Energia  | Histórico            | Historical Analytics  |
+| Sistema  | Equipamentos         | Device Management     |
+| Sistema  | Saúde do sistema     | System Health         |
+| Sistema  | Organização          | Organization Settings |
 
 Barra inferior nas telas compactas: Visão geral, Bateria, Alertas e Planos.
 
@@ -139,12 +139,12 @@ Altura dos controles: 36 px com mouse, 44 px em toque. Todo elemento interativo 
 
 ### Botões
 
-| Variante | Aparência | Uso |
-|---|---|---|
-| Primário | Fundo tinta, texto branco | Ação principal, uma por região |
-| Secundário | Fundo branco, borda de controle | Ações alternativas |
-| Discreto | Sem borda, fundo `surface` no hover | Ações em tabela e barra |
-| Destrutivo | Fundo crítico, texto branco | Confirmação de ação irreversível |
+| Variante   | Aparência                           | Uso                              |
+| ---------- | ----------------------------------- | -------------------------------- |
+| Primário   | Fundo tinta, texto branco           | Ação principal, uma por região   |
+| Secundário | Fundo branco, borda de controle     | Ações alternativas               |
+| Discreto   | Sem borda, fundo `surface` no hover | Ações em tabela e barra          |
+| Destrutivo | Fundo crítico, texto branco         | Confirmação de ação irreversível |
 
 O texto diz o que acontece: "Aprovar plano", não "Confirmar". Durante o envio, o botão mantém a largura e bloqueia novo clique.
 
@@ -188,11 +188,11 @@ Texto à esquerda e números à direita, com a unidade no cabeçalho. Linhas de 
 
 Cada item mostra severidade, o que aconteceu, onde, há quanto tempo e a próxima ação. São ordenados por severidade e depois por tempo.
 
-| Severidade | Aparência |
-|---|---|
-| Informativa | Ícone `info` em tinta, sem fundo |
-| Atenção | Ícone e rótulo em `warning`, fundo claro |
-| Crítica | Rótulo preenchido em `critical`, texto branco |
+| Severidade  | Aparência                                     |
+| ----------- | --------------------------------------------- |
+| Informativa | Ícone `info` em tinta, sem fundo              |
+| Atenção     | Ícone e rótulo em `warning`, fundo claro      |
+| Crítica     | Rótulo preenchido em `critical`, texto branco |
 
 O estado (aberto, reconhecido, resolvido) é escrito em texto, separado da severidade. Um alerta crítico fica visível até ser reconhecido; não aparece apenas em toast.
 
@@ -204,14 +204,14 @@ Estados: proposto, aprovado, expirado e cancelado, em rótulos neutros. Todo pla
 
 Aplica-se a todo indicador, gráfico e equipamento.
 
-| Estado | Aparência | Texto |
-|---|---|---|
-| Atual | Valor em tinta | "Atualizado há 3 s" |
-| Atrasado | Valor em cinza secundário, ícone `clock` em `warning` | "Última leitura há 12 min" |
-| Indisponível | Travessão no lugar do valor | "Sem comunicação desde 14:02" |
-| Inválido | Travessão e ícone `triangle-alert` | "Leitura descartada: fora da faixa" |
-| Previsto | Linha tracejada em gráficos | "Previsão" |
-| Simulado | Rótulo neutro no topo da página | "Dados simulados" |
+| Estado       | Aparência                                             | Texto                               |
+| ------------ | ----------------------------------------------------- | ----------------------------------- |
+| Atual        | Valor em tinta                                        | "Atualizado há 3 s"                 |
+| Atrasado     | Valor em cinza secundário, ícone `clock` em `warning` | "Última leitura há 12 min"          |
+| Indisponível | Travessão no lugar do valor                           | "Sem comunicação desde 14:02"       |
+| Inválido     | Travessão e ícone `triangle-alert`                    | "Leitura descartada: fora da faixa" |
+| Previsto     | Linha tracejada em gráficos                           | "Previsão"                          |
+| Simulado     | Rótulo neutro no topo da página                       | "Dados simulados"                   |
 
 O limite entre atual e atrasado vem da configuração do equipamento, não da interface.
 
@@ -225,13 +225,13 @@ O limite entre atual e atrasado vem da configuração do equipamento, não da in
 
 ## 8. Gráficos
 
-| Pergunta | Forma |
-|---|---|
-| Como a potência variou? | Linha |
-| Quanta energia por hora ou dia? | Barras |
-| De onde veio a energia? | Barras empilhadas |
-| O real seguiu a previsão? | Linha sólida e tracejada, com faixa de incerteza |
-| Qual estratégia custa menos? | Barras horizontais com valor direto |
+| Pergunta                        | Forma                                            |
+| ------------------------------- | ------------------------------------------------ |
+| Como a potência variou?         | Linha                                            |
+| Quanta energia por hora ou dia? | Barras                                           |
+| De onde veio a energia?         | Barras empilhadas                                |
+| O real seguiu a previsão?       | Linha sólida e tracejada, com faixa de incerteza |
+| Qual estratégia custa menos?    | Barras horizontais com valor direto              |
 
 - Linhas de 2 px. Grade horizontal em `--color-border`; sem grade vertical.
 - **Um eixo Y por gráfico.** Potência (kW) e SOC (%) ficam em dois gráficos alinhados pelo mesmo eixo de tempo.
@@ -246,9 +246,9 @@ O limite entre atual e atrasado vem da configuração do equipamento, não da in
 ## 9. Números e texto
 
 - **A interface é em português do Brasil** (`lang="pt-BR"`), incluindo erros, textos de acessibilidade e notificações. Código, eventos e rotas da API seguem em inglês.
-- Use sempre o mesmo termo: instalação (*site*), equipamento (*asset*, *device*), previsão (*forecast*), plano de energia (*energy plan*).
+- Use sempre o mesmo termo: instalação (_site_), equipamento (_asset_, _device_), previsão (_forecast_), plano de energia (_energy plan_).
 - Mantenha as siglas SOC e SOH. Na primeira ocorrência da tela, explique: Estado de carga (SOC)" e "Estado de saúde (SOH)".
-- Na Saúde do sistema, termos técnicos sem tradução consagrada ficam em inglês: *consumer lag*, *throughput*, p95.
+- Na Saúde do sistema, termos técnicos sem tradução consagrada ficam em inglês: _consumer lag_, _throughput_, p95.
 - **Potência é kW; energia é kWh.** Nunca use uma no lugar da outra.
 - Espaço entre valor e unidade (`4,82 kW`), exceto em `%` (`78,5%`).
 - Formate com `Intl.NumberFormat('pt-BR')`: vírgula decimal, ponto de milhar.
@@ -278,11 +278,11 @@ Meta: WCAG 2.2 AA.
 
 ## 12. Plataformas
 
-| | Web | Desktop (Tauri) | Mobile (React Native) |
-|---|---|---|---|
-| Escopo | Completo | Completo | Instalação, bateria e alertas |
-| Igual em todas | Cores, fonte, ícones, termos, estados dos dados | ← | ← |
-| Adapta | - | Barra de título e atalhos do sistema | Navegação e gestos nativos |
+|                | Web                                             | Desktop (Tauri)                      | Mobile (React Native)         |
+| -------------- | ----------------------------------------------- | ------------------------------------ | ----------------------------- |
+| Escopo         | Completo                                        | Completo                             | Instalação, bateria e alertas |
+| Igual em todas | Cores, fonte, ícones, termos, estados dos dados | ←                                    | ←                             |
+| Adapta         | -                                               | Barra de título e atalhos do sistema | Navegação e gestos nativos    |
 
 ## 13. Tokens
 
