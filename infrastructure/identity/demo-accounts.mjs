@@ -3,7 +3,7 @@
 import { hashPassword, verifyPassword } from "better-auth/crypto"
 import pg from "pg"
 
-// Os mesmos IDs de quando as contas ficavam no Keycloak.
+// IDs fixos, para rodar de novo sem duplicar ninguém.
 const PEOPLE = [
     ["5f0c1a52-6f0e-4d0b-9a53-0a7e5d1c0001", "Ana"],
     ["5f0c1a52-6f0e-4d0b-9a53-0a7e5d1c0002", "Bruno"],
@@ -37,19 +37,6 @@ try {
                 DO UPDATE SET password = excluded.password, updated_at = now()`,
                 [id, await hashPassword(password)],
             )
-        // Quem entrou pelo Keycloak continua nas suas organizações. A ligação é pelo
-        // ID; o e-mail pode ser de outra pessoa.
-        await database.query(
-            `UPDATE public.users SET issuer = 'aton'
-            WHERE id = (
-                SELECT id FROM public.users
-                WHERE subject = $1 AND issuer LIKE '%/realms/aton'
-                ORDER BY created_at DESC LIMIT 1
-            ) AND NOT EXISTS (
-                SELECT 1 FROM public.users WHERE subject = $1 AND issuer = 'aton'
-            )`,
-            [id],
-        )
     }
     await database.query("COMMIT")
 } finally {

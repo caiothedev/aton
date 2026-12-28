@@ -2,7 +2,7 @@
 
 ## Contexto
 
-O Keycloak era mais um serviço para operar, e a tela de entrada ficava fora do projeto e do nosso design. Queremos as contas dentro do Aton, sem escrever por conta própria a parte delicada: hash de senhas, sessões e assinatura de tokens.
+Queremos as contas dentro do Aton.
 
 ## Decisão
 
@@ -15,15 +15,12 @@ O Keycloak era mais um serviço para operar, e a tela de entrada ficava fora do 
 
 ## Alternativas
 
-- **Keycloak com um tema:** mantém recuperação de senha e segundo fator prontos, ao custo de operar o serviço.
 - **Provedor gerenciado:** menos responsabilidade, mas o projeto deixaria de rodar sem uma conta externa.
 - **Sem biblioteca:** toda a segurança de credenciais seria código nosso.
 
 ## Consequências
 
 Há um serviço a menos. As senhas passam a estar no nosso banco: backups, atualizações da biblioteca e resposta a incidentes são responsabilidade nossa.
-
-Quem entrou pelo Keycloak com uma conta de demonstração mantém as organizações: o script que cria essas contas religa o cadastro pelo ID.
 
 ## Riscos
 
