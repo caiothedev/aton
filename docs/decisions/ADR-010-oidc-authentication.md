@@ -1,5 +1,5 @@
 # ADR-010: Autenticação por OIDC
-s
+
 ## Contexto
 
 Web, desktop e mobile precisam entrar com o mesmo usuário. Guardar senhas próprias traria recuperação, bloqueio e segundo fator para manter.

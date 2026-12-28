@@ -75,7 +75,10 @@ test("um equipamento é cadastrado, recebe credencial e a perde", async ({
             .click()
         await expect(dialog(page)).toBeHidden()
         await expect(page.getByText(/^Credencial ativa desde/)).toBeVisible()
-        expect(await page.content()).not.toContain(password)
+        // A senha sai junto com a janela, no fim da animação.
+        await expect
+            .poll(() => page.content().then((html) => html.includes(password)))
+            .toBe(false)
         return password
     }
     const username = `${operations(project.name)}/site_ops/battery_009`

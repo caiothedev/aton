@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
+import { connection } from "next/server"
 import type { ReactNode } from "react"
-import Header from "@/_components/Header"
+import Header from "@/_components/Header.tsx"
+import { config } from "@/_server/config.ts"
 import "./globals.css"
 
 const inter = Inter({
@@ -10,14 +12,13 @@ const inter = Inter({
     variable: "--font-inter",
 })
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
     title: { default: "Aton", template: "%s | Aton" },
-    description: "Plataforma distribuída de energia para ingestão, processamento e monitoramento de telemetria de sistemas solares, baterias, consumo e rede elétrica em tempo real.",
-    keywords: [
-        "aton", "energia", "energia solar", "gestão energética",
-    ],
+    description:
+        "Plataforma distribuída de energia para ingestão, processamento e monitoramento de telemetria de sistemas solares, baterias, consumo e rede elétrica em tempo real.",
+    keywords: ["aton", "energia", "energia solar", "gestão energética"],
     applicationName: "ATON",
-    authors: [{ name: "Caio Oliveira", url: "https://caiothedev.com"}],
+    authors: [{ name: "Caio Oliveira", url: "https://caiothedev.com" }],
     creator: "Caio Oliveira",
     publisher: "Caio Oliveira",
     category: "Technology",
@@ -27,20 +28,15 @@ export const metadata: Metadata = {
         url: "/",
         siteName: "Aton",
         title: "Aton | Plataforma Distribuída de Energia",
-        description: "Uma plataforma de engenharia para ingestão, processamento e monitoramento de telemetria energética, com arquitetura distribuída e processamento em tempo real.",
-        images: [{
-            url: "/",
-            width: 1200,
-            height: 630,
-            alt: "Aton — Plataforma Distribuída de Energia"
-        }]
+        description:
+            "Uma plataforma de engenharia para ingestão, processamento e monitoramento de telemetria energética, com arquitetura distribuída e processamento em tempo real.",
     },
     twitter: {
         card: "summary_large_image",
         title: "Aton | Plataforma Distribuída de Energia",
-        description: "Telemetria energética, processamento distribuído e monitoramento em tempo real.",
-        images: ["/"],
-        creator: "@caiothedev"
+        description:
+            "Telemetria energética, processamento distribuído e monitoramento em tempo real.",
+        creator: "@caiothedev",
     },
     robots: {
         index: true,
@@ -50,18 +46,24 @@ export const metadata: Metadata = {
             follow: true,
             "max-image-preview": "large",
             "max-snippet": -1,
-            "max-video-preview": -1
-        }
+            "max-video-preview": -1,
+        },
     },
     alternates: {
-        canonical: "/"
-    }
+        canonical: "/",
+    },
+}
+
+/** O endereço público só existe em execução, não no build. */
+export async function generateMetadata(): Promise<Metadata> {
+    await connection()
+    return { ...metadata, metadataBase: config().webUrl }
 }
 
 export const viewport: Viewport = {
     width: "device-width",
     initialScale: 1,
-    themeColor: "#09090b"
+    themeColor: "#ffffff",
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

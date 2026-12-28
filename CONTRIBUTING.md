@@ -95,8 +95,6 @@ Add or update tests when you change behavior; for a bug fix, prefer a test that 
 
 The integration and end-to-end tests need Docker and run in their own isolated stack. CI runs all of these commands on every pull request.
 
-Do not publish performance numbers without the methodology and the measurement. `npm run test:load` measures the pipeline, and the [existing benchmark](docs/benchmarks/2026-12-26-ingestion.md) shows the expected level of detail.
-
 ## Pull requests
 
 1. Create a branch from `main`.

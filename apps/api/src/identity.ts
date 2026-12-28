@@ -20,6 +20,8 @@ export const AUDIENCE = "aton-api"
 
 const HOUR_S = 3_600
 const KEYS_RELOAD_MS = 30_000
+/** Número qualquer, que só esta trava usa. */
+const KEY_LOCK = 7_301
 
 /** Contas e sessões. O token de sessão só serve para pedir access tokens. */
 export interface Accounts {
@@ -165,6 +167,28 @@ export function connectIdentity(options: {
     const bearerOf = (session: string) =>
         new Headers({ authorization: `Bearer ${session}` })
 
+    /**
+     * A biblioteca cria a chave no primeiro uso, e logins simultâneos criariam várias:
+     * os tokens de umas seriam recusados por quem só conhece as outras. A trava vale
+     * também entre instâncias.
+     */
+    async function createKey() {
+        const client = await pool.connect()
+        try {
+            await client.query("SELECT pg_advisory_lock($1)", [KEY_LOCK])
+            await auth.api.getJwks()
+        } finally {
+            // Fechar a conexão solta a trava.
+            client.release(true)
+        }
+    }
+    let key: Promise<void> | undefined
+    const keyReady = () =>
+        (key ??= createKey().catch((error: unknown) => {
+            key = undefined
+            throw error
+        }))
+
     const accounts: Accounts = {
         async signIn(email, password) {
             const { token } = await auth.api
@@ -180,6 +204,7 @@ export function connectIdentity(options: {
             return token
         },
         async accessToken(session) {
+            await keyReady()
             const { token } = await auth.api
                 .getToken({ headers: bearerOf(session) })
                 .catch(translate)
@@ -205,9 +230,10 @@ export function connectIdentity(options: {
 
     return {
         accounts,
-        keys: signingKeys(
-            async () => (await auth.api.getJwks()) as JSONWebKeySet,
-        ),
+        keys: signingKeys(async () => {
+            await keyReady()
+            return (await auth.api.getJwks()) as JSONWebKeySet
+        }),
         async close() {
             clearInterval(sweeper)
             await pool.end()

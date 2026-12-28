@@ -147,7 +147,6 @@ docker compose exec redpanda rpk group describe telemetry-processor
 - [Contratos de eventos](docs/architecture/EVENT_CONTRACTS.md)
 - [Simulação: modelos, hipóteses e cenários](docs/domain/SIMULATION.md)
 - [Operação](docs/operations/RUNBOOK.md)
-- [Medição de carga](docs/benchmarks/2026-12-26-ingestion.md)
 - [Decisões (ADRs)](docs/decisions/)
 
 by caiothedev<br />

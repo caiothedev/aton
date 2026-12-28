@@ -11,7 +11,7 @@ export function Notice(props: {
     const Element = props.standalone ? "main" : "section"
     return (
         <Element
-            className={`grid max-w-[70ch] justify-items-start gap-4 ${props.standalone ? "mx-auto min-h-dvh content-center p-4" : "py-8"}`}
+            className={`grid max-w-[70ch] justify-items-start gap-4 ${props.standalone ? "mx-auto min-h-[calc(100dvh-var(--header-height))] content-center p-4" : "py-8"}`}
         >
             <h1>{props.title}</h1>
             <div className="text-text-secondary">{props.children}</div>

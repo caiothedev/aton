@@ -110,6 +110,8 @@ Single typeface: [Inter](https://fonts.google.com/specimen/Inter), weights 400, 
 | Medium  | 768 to 1199 px  | Collapsed sidebar, icons only with tooltips, 64 px | Up to 2 columns, 24 margin             |
 | Wide    | 1200 px or more | Open sidebar, 240 px                               | 12 columns, 32 margin, 1440 px maximum |
 
+A 48 px header with the product name sits above every page. From 768 px up, it stays at the top while scrolling.
+
 The sidebar is white, separated by a border. The organization and site selector sits at the top of it; on compact screens, at the top of the page.
 
 The 11 pages are grouped as follows:

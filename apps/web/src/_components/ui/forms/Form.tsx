@@ -31,7 +31,16 @@ export function Dialog(props: {
     const label = useId()
     // O conteúdo fica até a janela sumir, e cada abertura começa do zero.
     const [filled, setFilled] = useState(open)
-    if (open && !filled) setFilled(true)
+    const [wasOpen, setWasOpen] = useState(open)
+    const [opening, setOpening] = useState(0)
+    if (open !== wasOpen) {
+        setWasOpen(open)
+        if (open) {
+            setFilled(true)
+            // Reabrir antes de a janela sumir também descarta o que foi digitado.
+            setOpening(opening + 1)
+        }
+    }
     useEffect(() => {
         if (!open) return
         const element = dialog.current
@@ -78,7 +87,7 @@ export function Dialog(props: {
             }}
         >
             {filled && (
-                <div className={styles.body}>
+                <div key={opening} className={styles.body}>
                     <h2 id={label}>{title}</h2>
                     {props.children}
                 </div>

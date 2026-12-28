@@ -79,12 +79,22 @@
     --space-12: 48px;
     --space-16: 64px;
 
+    /* O cabeçalho comum a todas as páginas, com a borda. */
+    --header-height: 48px;
+
     --duration-fast: 120ms;
     --duration-base: 180ms;
 }
 
 /* Em uma camada, para as classes do Tailwind prevalecerem. */
 @layer base {
+    /* O cabeçalho fixo não pode cobrir o que recebe o foco. */
+    @media (min-width: 768px) {
+        html {
+            scroll-padding-top: var(--header-height);
+        }
+    }
+
     body {
         background: var(--color-bg);
         color: var(--color-ink);

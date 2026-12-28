@@ -2,13 +2,13 @@
 
 ## Contexto
 
-O dashboard entra pelo provedor OIDC e usa a API com um access token de 5 minutos. Um token ao alcance do JavaScript pode ser levado por qualquer script injetado na página.
+O dashboard entra pelas contas da própria API ([ADR-017](ADR-017-own-accounts.md)) e usa a API com um access token de 5 minutos. Um token ao alcance do JavaScript pode ser levado por qualquer script injetado na página.
 
 ## Decisão
 
-- O servidor do Next.js faz o login, com código de autorização e PKCE, e guarda os tokens. O navegador recebe só um cookie `HttpOnly` com um identificador aleatório.
+- O servidor do Next.js envia o e-mail e a senha à API e guarda os dois tokens que ela devolve: o da sessão e o de acesso. O navegador recebe só um cookie `HttpOnly` com um identificador aleatório.
 - As páginas leem a API no servidor. O que o navegador precisar chamar passa por `/api/v1` do próprio dashboard, que repassa à API com o token da sessão. Não há CORS.
-- O token é renovado antes de vencer. Se o provedor recusar, a sessão acaba e a pessoa entra de novo; se ele estiver fora do ar, a sessão continua.
+- O token é renovado antes de vencer. Se a API recusar, a sessão acaba e a pessoa entra de novo; se ela estiver fora do ar, a sessão continua.
 - Toda escrita exige o cabeçalho `Origin` do dashboard, e o cookie é `SameSite=Lax`.
 - As sessões ficam na memória do processo. Vencem depois de 1 hora sem uso ou 12 horas ao todo.
 - Os tipos das respostas vêm direto dos esquemas da API, no mesmo repositório, sem código gerado.
@@ -16,7 +16,7 @@ O dashboard entra pelo provedor OIDC e usa a API com um access token de 5 minuto
 ## Alternativas
 
 - **Token no navegador:** dispensa sessão no servidor, mas expõe o token e exige CORS.
-- **Tokens cifrados no cookie:** sobrevivem a um reinício, mas os três juntos podem passar do limite de 4 KB, e sair não invalidaria uma cópia do cookie.
+- **Tokens cifrados no cookie:** sobrevivem a um reinício, mas sair não invalidaria uma cópia do cookie.
 - **Sessões no banco:** permitem várias instâncias, ao custo de mais uma tabela com segredos. É o caminho quando houver mais de uma.
 
 ## Consequências
@@ -25,6 +25,5 @@ O tempo real do [ADR-014](ADR-014-real-time-updates.md) passa pelo repasse, ent�
 
 ## Riscos
 
-- Reiniciar o dashboard encerra as sessões. Quem ainda tem a do provedor volta sem digitar a senha.
+- Reiniciar o dashboard encerra as sessões, e todos precisam entrar de novo.
 - Só pode haver uma instância.
-- O cliente `aton-web` continua público, protegido por PKCE. Com um servidor, poderia ter também um segredo.

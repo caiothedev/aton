@@ -171,4 +171,3 @@ Leituras até 5 minutos no futuro são aceitas, para tolerar pequenas diferença
 - Mesmo `event_id` com outro `occurred_at` conta como leitura diferente, porque a hypertable exige a coluna de tempo na chave.
 - Sem tracing, Prometheus ou Grafana; os serviços já expõem `/metrics`.
 - A Saúde do sistema não guarda histórico nem avisa ninguém, e com réplicas do processador verifica só o principal.
-- Medido só até 1.000 mensagens/s, em execuções curtas; veja os [resultados](../benchmarks/2026-12-26-ingestion.md). As metas do planejamento continuam sem validação.

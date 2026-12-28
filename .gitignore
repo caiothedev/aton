@@ -20,3 +20,4 @@ apps/desktop/target/
 apps/desktop/gen/
 playwright-report/
 test-results/
+*.tsbuildinfo

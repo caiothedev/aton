@@ -7,6 +7,9 @@ RUN npm ci --omit=dev --workspace @aton/api --include-workspace-root=false --ign
 
 FROM node:24.24.0-alpine3.25
 ENV NODE_ENV=production
+# Com o banco parado, cada busca pelo nome dele prende uma thread por segundos. Com as
+# 4 padrão, as buscas pelos outros serviços esperariam na fila.
+ENV UV_THREADPOOL_SIZE=16
 WORKDIR /app
 COPY --from=dependencies /app/node_modules node_modules
 COPY apps/api/package.json apps/api/

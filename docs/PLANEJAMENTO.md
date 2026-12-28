@@ -402,8 +402,7 @@ aton/
 │   ├── decisions/
 │   ├── domain/
 │   ├── engineering/
-│   ├── operations/
-│   └── benchmarks/
+│   └── operations/
 ├── docker-compose.yml
 ├── package.json
 ├── turbo.json
@@ -1290,7 +1289,6 @@ reproduzíveis.
 -   Documentação.
 -   Deploy de demonstração.
 -   Vídeo técnico.
--   Relatórios de benchmark.
 
 **Entrega:** projeto público, reproduzível e documentado.
 
@@ -1377,7 +1375,6 @@ Criar e manter:
   `SECURITY.md`          Segurança
   `SCALABILITY.md`       Escalabilidade
   `RUNBOOK.md`           Operação e incidentes
-  `BENCHMARKS.md`        Resultados de desempenho
   `THREAT_MODEL.md`      Modelo de ameaças
 
 ### ADRs iniciais
@@ -1407,7 +1404,6 @@ O repositório deve apresentar:
 -   Instruções de execução.
 -   Decisões arquiteturais.
 -   Testes automatizados.
--   Benchmarks reproduzíveis.
 -   Demonstração visual.
 -   Limitações conhecidas.
 -   Roadmap.
@@ -1463,8 +1459,6 @@ Não usar métricas sem metodologia ou resultados inventados.
 
   Otimização sem baseline             Implementar estratégia simples de
                                       comparação
-
-  Metas de performance irreais        Medir e ajustar com benchmarks
 
   Dificuldade de operar muitos        Docker Compose e runbooks
   componentes                         
@@ -1543,7 +1537,6 @@ funcionalidades avançadas.
 -   [ ] Tracing funcionando.
 -   [ ] Backups testados.
 -   [ ] Recuperação documentada.
--   [ ] Benchmarks reproduzíveis.
 
 ### Segurança
 
@@ -1561,7 +1554,6 @@ funcionalidades avançadas.
 -   [ ] Diagrama atualizado.
 -   [ ] ADRs publicados.
 -   [ ] Vídeo de demonstração.
--   [ ] Benchmarks com metodologia.
 -   [ ] Limitações documentadas.
 -   [ ] Instruções de execução verificadas.
 

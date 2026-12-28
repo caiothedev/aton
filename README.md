@@ -149,7 +149,6 @@ Except for the interface design guide, these documents are in Portuguese.
 - [Event contracts](docs/architecture/EVENT_CONTRACTS.md)
 - [Simulation: models, assumptions and scenarios](docs/domain/SIMULATION.md)
 - [Operations](docs/operations/RUNBOOK.md)
-- [Load benchmark](docs/benchmarks/2026-12-26-ingestion.md)
 - [Decisions (ADRs)](docs/decisions/)
 
 by caiothedev<br />

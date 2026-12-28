@@ -108,6 +108,8 @@ Fonte única: [Inter](https://fonts.google.com/specimen/Inter), pesos 400, 500 e
 | Média    | 768 a 1199 px   | Lateral recolhida, só ícones com tooltip, 64 px | Até 2 colunas, margem 24              |
 | Ampla    | 1200 px ou mais | Lateral aberta, 240 px                          | 12 colunas, margem 32, máximo 1440 px |
 
+Um cabeçalho de 48 px com o nome do produto fica acima de todas as páginas. A partir de 768 px, ele continua no topo ao rolar.
+
 A lateral é branca, separada por uma borda. O seletor de organização e instalação fica no topo dela; nas telas compactas, no topo da página.
 
 As 11 páginas são agrupadas assim:

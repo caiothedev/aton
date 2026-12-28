@@ -95,8 +95,6 @@ Crie ou atualize testes quando mudar um comportamento; ao corrigir um bug, prefi
 
 Os testes de integração e de ponta a ponta precisam do Docker e rodam em uma pilha isolada própria. O CI roda todos esses comandos em cada pull request.
 
-Não publique números de desempenho sem metodologia e medição. `npm run test:load` mede o pipeline, e a [medição existente](docs/benchmarks/2026-12-26-ingestion.md) mostra o nível de detalhe esperado.
-
 ## Pull requests
 
 1. Crie um branch a partir de `main`.

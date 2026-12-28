@@ -329,3 +329,28 @@ test.describe("repasse à API", () => {
         expect(events).toEqual(["state", "state", "state", "state"])
     })
 })
+
+test("o cabeçalho não empurra nada para fora da tela", async ({ page }) => {
+    await page.goto("/auth/login")
+    const overflow = await page.evaluate(
+        () => document.documentElement.scrollHeight - window.innerHeight,
+    )
+    expect(overflow).toBe(0)
+    await signIn(page)
+    await overviewReady(page)
+    await expect(page.getByRole("button", { name: "Sair" })).toBeInViewport({
+        ratio: 1,
+    })
+})
+
+test("a imagem de compartilhamento existe no endereço público", async ({
+    page,
+}) => {
+    await page.goto("/auth/login")
+    const url = await page
+        .locator('meta[property="og:image"]')
+        .getAttribute("content")
+    expect(url).toContain(`${WEB}/opengraph-image`)
+    const image = await page.request.get(String(url))
+    expect(image.headers()["content-type"]).toBe("image/png")
+})
