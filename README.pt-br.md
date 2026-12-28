@@ -6,7 +6,7 @@
 
 Plataforma distribuída de energia: recebe telemetria de instalações com geração solar, bateria, consumo e rede, valida, processa e guarda o histórico. Os dados vêm de um simulador; **por enquanto, não use este projeto para controlar equipamentos reais,** espere a versão de estável (produção) e a documentação de segurança.
 
-O que existe hoje é o fluxo de telemetria, do dispositivo ao banco, a API, com cadastros, tarifas, consulta da telemetria, alertas e tempo real, e o dashboard, com a visão geral, as páginas de energia, os alertas e a administração:
+O que existe hoje é o fluxo de telemetria, do dispositivo ao banco, a API, com cadastros, tarifas, consulta da telemetria, alertas e tempo real, e o dashboard, com a visão geral, as páginas de energia, os alertas, a saúde do sistema e a administração:
 
 ```mermaid
 flowchart LR

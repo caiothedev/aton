@@ -4,6 +4,7 @@ import { OctagonAlert } from "lucide-react"
 import { useRouter } from "next/navigation"
 import {
     useEffect,
+    useEffectEvent,
     useId,
     useRef,
     useState,
@@ -16,42 +17,72 @@ import styles from "./form.module.css"
 
 /** Janela modal nativa: prende o foco, fecha com Esc e devolve o foco a quem abriu. */
 export function Dialog(props: {
+    open: boolean
     title: string
     onClose: () => void
+    /** Depois que a janela some por completo. */
+    onClosed?: () => void
     /** Só fecha pelos botões, para não perder o que está nela. */
     keep?: boolean
     children: ReactNode
 }) {
-    const { title, onClose, keep } = props
+    const { open, title, onClose, onClosed, keep } = props
     const dialog = useRef<HTMLDialogElement>(null)
     const label = useId()
+    // O conteúdo fica até a janela sumir, e cada abertura começa do zero.
+    const [filled, setFilled] = useState(open)
+    if (open && !filled) setFilled(true)
     useEffect(() => {
+        if (!open) return
         const element = dialog.current
         const opener = document.activeElement
         element?.showModal()
         return () => {
             element?.close()
-            // A janela sai da página ao fechar, e o navegador perderia o foco.
             if (opener instanceof HTMLElement) opener.focus()
         }
-    }, [])
+    }, [open])
+    const finish = useEffectEvent(() => {
+        setFilled(false)
+        onClosed?.()
+    })
+    useEffect(() => {
+        if (open || !filled) return
+        let reopened = false
+        const transitions = dialog.current?.getAnimations() ?? []
+        void Promise.allSettled(
+            transitions.map(({ finished }) => finished),
+        ).then(() => {
+            if (!reopened) finish()
+        })
+        return () => {
+            reopened = true
+        }
+    }, [open, filled])
     return (
         <dialog
             ref={dialog}
-            className={styles.dialog}
+            className={`${styles.dialog} fade`}
+            inert={!open}
+            // Sumindo, já não é uma janela para leitores de tela.
+            aria-hidden={!open || undefined}
             aria-labelledby={label}
             // O navegador fecha sozinho se a pessoa insistir no Esc.
-            onClose={onClose}
+            onClose={({ currentTarget }) => {
+                if (!currentTarget.open) onClose()
+            }}
             onCancel={(event) => {
                 // Quem mostra a janela é o estado do React.
                 event.preventDefault()
                 if (!keep) onClose()
             }}
         >
-            <div className={styles.body}>
-                <h2 id={label}>{title}</h2>
-                {props.children}
-            </div>
+            {filled && (
+                <div className={styles.body}>
+                    <h2 id={label}>{title}</h2>
+                    {props.children}
+                </div>
+            )}
         </dialog>
     )
 }
@@ -83,10 +114,7 @@ export function FormDialog(props: {
     const [open, setOpen] = useState(false)
     const [sending, setSending] = useState(false)
     const [failure, setFailure] = useState("")
-    const close = () => {
-        setOpen(false)
-        setFailure("")
-    }
+    const close = () => setOpen(false)
     const submit = async (data: FormData) => {
         setSending(true)
         setFailure("")
@@ -106,41 +134,40 @@ export function FormDialog(props: {
         <>
             <Button
                 variant={props.openVariant ?? "secondary"}
-                onClick={() => setOpen(true)}
+                onClick={() => {
+                    setFailure("")
+                    setOpen(true)
+                }}
             >
                 {props.open}
                 {props.about && (
                     <span className="visually-hidden">: {props.about}</span>
                 )}
             </Button>
-            {open && (
-                <Dialog title={props.title} onClose={close}>
-                    <form
-                        className={styles.form}
-                        onSubmit={(event) => {
-                            event.preventDefault()
-                            void submit(new FormData(event.currentTarget))
-                        }}
-                    >
-                        {props.children}
-                        {failure && <Failure>{failure}</Failure>}
-                        <div className={styles.actions}>
-                            <Button onClick={close}>Cancelar</Button>
-                            <Button
-                                type="submit"
-                                variant={
-                                    props.destructive
-                                        ? "destructive"
-                                        : "primary"
-                                }
-                                disabled={sending}
-                            >
-                                {props.submit}
-                            </Button>
-                        </div>
-                    </form>
-                </Dialog>
-            )}
+            <Dialog open={open} title={props.title} onClose={close}>
+                <form
+                    className={styles.form}
+                    onSubmit={(event) => {
+                        event.preventDefault()
+                        void submit(new FormData(event.currentTarget))
+                    }}
+                >
+                    {props.children}
+                    {failure && <Failure>{failure}</Failure>}
+                    <div className={styles.actions}>
+                        <Button onClick={close}>Cancelar</Button>
+                        <Button
+                            type="submit"
+                            variant={
+                                props.destructive ? "destructive" : "primary"
+                            }
+                            busy={sending}
+                        >
+                            {props.submit}
+                        </Button>
+                    </div>
+                </form>
+            </Dialog>
         </>
     )
 }

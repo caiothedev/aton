@@ -1,3 +1,4 @@
+import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose"
 import { beforeAll, describe, expect, test } from "vitest"
@@ -9,6 +10,12 @@ import { loadConfig } from "../src/config.ts"
 import { checkConfiguration } from "../src/configuration.ts"
 import type { Database } from "../src/database.ts"
 import { ApiError } from "../src/errors.ts"
+import {
+    databaseCheck,
+    httpCheck,
+    systemMonitor,
+    type Checks,
+} from "../src/health.ts"
 import {
     AUDIENCE,
     ISSUER,
@@ -48,6 +55,7 @@ async function app(
     keys?: Parameters<typeof tokenVerifier>[0]["keys"],
     watch: ChangeFeed["watch"] = () => () => {},
     accounts: Partial<Accounts> = {},
+    checks: Partial<Checks> = {},
 ) {
     const jwk = { ...(await exportJWK(trusted.publicKey)), kid: "k1" }
     return buildApp({
@@ -55,6 +63,7 @@ async function app(
         accounts: accounts as Accounts,
         broker: { disconnect: async () => true },
         changes: { start() {}, watch, close: async () => {} },
+        monitor: systemMonitor(checks as Checks),
         verify: tokenVerifier({
             issuer,
             audience,
@@ -284,6 +293,75 @@ test("a configuração aponta todas as variáveis que faltam", () => {
     expect(() => loadConfig({ DATABASE_URL: "x" })).toThrow(
         "AUTH_DATABASE_URL, AUTH_SECRET",
     )
+})
+
+describe("saúde do sistema", () => {
+    test("responde mesmo com o banco fora do ar", async () => {
+        const server = await app(
+            failing({ code: "ECONNREFUSED" }),
+            undefined,
+            undefined,
+            {},
+            { timescaledb: async () => "unreachable", emqx: async () => "ok" },
+        )
+        const response = await server.inject({
+            url: "/api/v1/system/health",
+            headers: bearer(await token()),
+        })
+        expect(response.statusCode).toBe(200)
+        expect(response.json()).toEqual({
+            checked_at: expect.any(String),
+            services: [
+                { service: "api", status: "ok" },
+                { service: "timescaledb", status: "unreachable" },
+                { service: "emqx", status: "ok" },
+            ],
+        })
+    })
+
+    test("distingue quem não está pronto de quem não responde", async () => {
+        const service = createServer((request, response) => {
+            response.statusCode = request.url === "/pronto" ? 200 : 503
+            response.end()
+        }).listen(0, "127.0.0.1")
+        await new Promise((resolve) => service.once("listening", resolve))
+        const url = `http://127.0.0.1:${(service.address() as AddressInfo).port}`
+        expect(await httpCheck(`${url}/pronto`)()).toBe("ok")
+        expect(await httpCheck(`${url}/outro`)()).toBe("not_ready")
+        service.closeAllConnections()
+        await new Promise((resolve) => service.close(resolve))
+        expect(await httpCheck(`${url}/pronto`)()).toBe("unreachable")
+    })
+
+    test("um banco que não termina de responder não segura a resposta", async () => {
+        const silent = () => new Promise<void>(() => {})
+        expect(await databaseCheck(silent, 10)()).toBe("unreachable")
+        expect(await databaseCheck(async () => {})()).toBe("ok")
+        expect(await databaseCheck(() => Promise.reject(new Error()))()).toBe(
+            "unreachable",
+        )
+    })
+
+    test("consultas próximas custam uma verificação só", async () => {
+        let time = 0
+        let count = 0
+        const monitor = systemMonitor(
+            {
+                emqx: async () => {
+                    count++
+                    return "ok"
+                },
+            } as Partial<Checks> as Checks,
+            () => time,
+        )
+        await Promise.all([monitor.read(), monitor.read()])
+        time = 4_999
+        await monitor.read()
+        expect(count).toBe(1)
+        time = 5_000
+        await monitor.read()
+        expect(count).toBe(2)
+    })
 })
 
 describe("tempo real", () => {

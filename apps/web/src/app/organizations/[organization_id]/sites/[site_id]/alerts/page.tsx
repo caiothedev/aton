@@ -4,6 +4,7 @@ import { AlertHistory } from "@/_components/ui/monitoring/alert-history.tsx"
 import energy from "@/_components/ui/energy/energy.module.css"
 import { Filters } from "@/_components/ui/energy/filters.tsx"
 import { LiveAlerts } from "@/_components/ui/monitoring/live-alerts.tsx"
+import { LinkContent } from "@/_components/ui/common/busy.tsx"
 import { Clock } from "@/_components/ui/common/now.tsx"
 import { PageHeader, SimulatedLabel } from "@/_components/ui/layout/page.tsx"
 import page from "@/_components/ui/layout/page.module.css"
@@ -34,6 +35,7 @@ export default async function AlertsPage(props: {
     const base = `/organizations/${organization_id}/sites/${site_id}/alerts`
     const serverNow = Date.now()
     const allowed = canAcknowledge(organization.role)
+
     return (
         <Clock serverNow={serverNow}>
             <PageHeader title="Alertas">
@@ -133,7 +135,7 @@ async function History(props: {
             {next && (
                 <p>
                     <Link href={address({ ...kept, after: next })}>
-                        Ver mais antigos
+                        <LinkContent>Ver mais antigos</LinkContent>
                     </Link>
                 </p>
             )}

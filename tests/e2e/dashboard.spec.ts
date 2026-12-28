@@ -32,6 +32,7 @@ test.describe("páginas", () => {
         "Rede elétrica": `${SITE}/grid`,
         Histórico: `${SITE}/history`,
         Equipamentos: `${SITE}/assets`,
+        "Saúde do sistema": "/organizations/org_001/health",
         Organização: "/organizations/org_001/settings",
     }
 

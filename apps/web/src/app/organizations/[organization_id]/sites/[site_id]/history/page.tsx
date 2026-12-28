@@ -35,6 +35,7 @@ export default async function HistoryPage(props: EnergyPageProps) {
             values.reduce<number>((sum, value) => sum + (value ?? 0), 0),
         ),
     )
+
     return (
         <EnergyPage
             title="Histórico"

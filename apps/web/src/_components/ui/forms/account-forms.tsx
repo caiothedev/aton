@@ -19,7 +19,7 @@ function AccountForm(props: {
             <input type="hidden" name="return_to" value={props.returnTo} />
             {props.children(state)}
             {state.failure && <Failure>{state.failure}</Failure>}
-            <Button type="submit" variant="primary" disabled={sending}>
+            <Button type="submit" variant="primary" busy={sending}>
                 {props.submit}
             </Button>
         </form>

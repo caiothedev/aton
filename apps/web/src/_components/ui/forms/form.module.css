@@ -1,5 +1,9 @@
 .dialog {
+    /* Fechada, a janela nativa deixaria de ser fixa no meio da transição. */
+    position: fixed;
+    inset: 0;
     width: min(480px, calc(100vw - 32px));
+    height: fit-content;
     max-height: calc(100dvh - 32px);
     margin: auto;
     padding: var(--space-6);
@@ -13,6 +17,20 @@
 
 .dialog::backdrop {
     background: rgb(28 29 31 / 0.4);
+    opacity: 0;
+    transition:
+        opacity var(--duration-base) ease-out,
+        overlay var(--duration-base) allow-discrete;
+}
+
+.dialog[open]::backdrop {
+    opacity: 1;
+}
+
+@starting-style {
+    .dialog[open]::backdrop {
+        opacity: 0;
+    }
 }
 
 .dialog h2:focus {

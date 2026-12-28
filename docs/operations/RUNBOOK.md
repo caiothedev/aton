@@ -2,6 +2,17 @@
 
 Comandos para o ambiente local. As métricas estão em `http://127.0.0.1:9101/metrics` (ingestão) e `:9102/metrics` (processador).
 
+## Por onde começar
+
+A página Saúde do sistema mostra quais serviços respondem. Procure primeiro o que está como "Não responde": os que respondem sem estar prontos costumam só esperar por ele. O motivo está nos logs, na mensagem `readiness check failed`:
+
+```sh
+docker compose ps
+docker compose logs --tail 50 telemetry-processor
+```
+
+Se nem a página abre, veja [Login ou API indisponível](#login-ou-api-indisponível).
+
 ## Consumer lag alto
 
 Sinal: `aton_processor_consumer_lag` cresce sem voltar.

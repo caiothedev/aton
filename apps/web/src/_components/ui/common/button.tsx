@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react"
+import { Busy } from "./busy.tsx"
 
 const VARIANTS = {
     primary: "border-transparent bg-ink text-bg hover:bg-ink-hover",
@@ -18,11 +19,24 @@ export const buttonClass = (variant: Variant) => `${BASE} ${VARIANTS[variant]}`
 export const Button = ({
     variant = "secondary",
     className = "",
+    busy = false,
+    disabled,
+    children,
     ...props
-}: ComponentProps<"button"> & { variant?: Variant }) => (
+}: ComponentProps<"button"> & {
+    variant?: Variant
+    /** Ação em curso: mostra um spin e bloqueia novo clique. */
+    busy?: boolean
+}) => (
     <button
         type="button"
         {...props}
+        disabled={disabled || busy}
+        aria-busy={busy || undefined}
         className={`${buttonClass(variant)} ${className}`.trim()}
-    />
+    >
+        <Busy busy={busy} className="inline-flex items-center gap-2">
+            {children}
+        </Busy>
+    </button>
 )

@@ -71,12 +71,3 @@ export function Table<Row>(props: {
         </table>
     )
 }
-
-export const Skeleton = () => (
-    <div role="status">
-        <span className="visually-hidden">Carregando</span>
-        {[1, 2, 3, 4].map((key) => (
-            <div key={key} className={styles.skeleton} />
-        ))}
-    </div>
-)

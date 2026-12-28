@@ -36,7 +36,9 @@ test("uma conexão que fica muda é percebida, e a tela se recupera", async ({
     await signIn(page)
     const lost = page.getByText(/Conexão perdida\. Última atualização às/)
     const live = page.getByText(/^Atualizado há/)
-    await expect(page.getByText("Carregando alertas…")).toBeHidden()
+    await expect(page.getByRole("status", { name: "Carregando" })).toHaveCount(
+        0,
+    )
     await expect(live.first()).toBeVisible()
     // Congelada, a API não fecha a conexão nem responde.
     await compose("pause", "api")
@@ -48,6 +50,33 @@ test("uma conexão que fica muda é percebida, e a tela se recupera", async ({
     }
     await expect(lost).toBeHidden({ timeout: 30_000 })
     await expect(live.first()).toBeVisible()
+})
+
+test("a saúde do sistema mostra quem parou e quem dependia dele", async ({
+    page,
+}) => {
+    test.setTimeout(150_000)
+    await signIn(page, "ana", "/organizations/org_001/health")
+    const row = (name: string) =>
+        page.getByRole("row").filter({ hasText: name })
+    await expect(
+        page.getByRole("heading", { name: "Todos os serviços respondem" }),
+    ).toBeVisible()
+    await compose("stop", "timescaledb")
+    try {
+        await expect(row("Banco de dados")).toContainText("Não responde", {
+            timeout: 30_000,
+        })
+        await expect(row("Processador")).toContainText(
+            "Responde, mas não está pronto",
+        )
+        await expect(row("Redpanda")).toContainText(/Responde$/)
+    } finally {
+        await compose("up", "-d", "--wait", "--no-deps", "timescaledb")
+    }
+    await expect(
+        page.getByRole("heading", { name: "Todos os serviços respondem" }),
+    ).toBeVisible({ timeout: 45_000 })
 })
 
 test("sem a API, a página explica e se recupera", async ({ page }) => {

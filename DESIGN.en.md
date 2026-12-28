@@ -27,8 +27,8 @@ The interface is in Brazilian Portuguese, so the interface text quoted here stay
 | `--color-text-muted`     | `#696d74` | Timestamps, axes, placeholder                      | 5.2:1             |
 | `--color-border-control` | `#868a91` | Border of inputs, checkboxes and secondary buttons | 3.5:1             |
 | `--color-border`         | `#e3e5e8` | Dividers and panel outlines                        | decorative        |
-| `--color-surface`        | `#f7f8f9` | Row hover, table header, skeleton                  | -                 |
-| `--color-surface-strong` | `#f0f1f3` | Selected item, meter track                         | -                 |
+| `--color-surface`        | `#f7f8f9` | Row hover, table header                            | -                 |
+| `--color-surface-strong` | `#f0f1f3` | Skeleton, selected item, meter track               | -                 |
 
 - The page background is always `#ffffff`. The light grays mark states and small regions, never the whole page.
 - `#000000` is not used. The darkest point is `#1c1d1f`.
@@ -96,6 +96,10 @@ Single typeface: [Inter](https://fonts.google.com/specimen/Inter), weights 400, 
 
 **Shadow:** only on what floats above the page (menu, tooltip, modal): `0 8px 24px rgb(28 29 31 / 0.12)`. Panels on the page have no shadow.
 
+**No glass:** no glassmorphism or liquid glass. Surfaces are opaque: no `backdrop-filter`, translucent blurred backgrounds, shine, reflection or refraction. The only transparency is the dimmed backdrop behind a modal, without blur.
+
+**Scrollbar:** 10 px, track in `surface-strong` and thumb in `border-control`, which changes to `text-secondary` on hover.
+
 **Icons:** [Lucide](https://lucide.dev), 16 px next to text and 20 px in navigation, 1.5 px stroke, in the color of the adjacent text. No emoji in the interface.
 
 ## 5. Layout
@@ -148,7 +152,7 @@ Control height: 36 px with a mouse, 44 px on touch. Every interactive element ha
 | Subtle      | No border, `surface` background on hover | Actions in tables and bars        |
 | Destructive | Critical background, white text          | Confirming an irreversible action |
 
-The text says what will happen: "Aprovar plano" (Approve plan), not "Confirmar" (Confirm). While submitting, the button keeps its width and blocks further clicks.
+The text says what will happen: "Aprovar plano" (Approve plan), not "Confirmar" (Confirm). While submitting, the button keeps its width, replaces the text with a spinner and blocks further clicks.
 
 ### Links and selection
 
@@ -221,11 +225,26 @@ The threshold between current and delayed comes from the equipment configuration
 
 **Screen states**
 
-- **Loading:** skeleton in the shape of the content. When refreshing, keep the previous data visible.
+- **Loading:** skeleton or spinner, never text. See below.
 - **Empty:** say why it is empty and offer the next action.
 - **Error:** say what failed and offer "Tentar novamente" (Try again). A failure in one panel does not bring down the page.
 - **Connection lost:** strip at the top with the time of the last update. The values become delayed.
 - **No permission:** say which access is missing and who can grant it.
+
+**Loading**
+
+| Situation                                       | Indicator                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------- |
+| Opening a page or panel that has no content yet | Skeleton in the shape of the content                          |
+| Submitting a form or running an action          | Spinner inside the button that was used                       |
+| Changing the period or filter, or paginating    | Spinner in the control that was used; the previous data stays |
+| Automatic or real-time refresh                  | None                                                          |
+
+- **No on-screen text indicates loading**, such as "Carregando..." (Loading) or "Aguarde" (Please wait). For screen readers, the skeleton has an `aria-label` and the button uses `aria-busy`.
+- Skeleton and spinner never appear together in the same region, and there is no full-page spinner.
+- The skeleton uses opaque `surface-strong` blocks with the dimensions of the final content, so the screen does not jump. No shine sweeping across it.
+- The spinner is the `loader-circle` icon, 16 px, in the color of the text it replaces.
+- "Carregando" (Charging) as a battery state is data and stays as text.
 
 ## 8. Charts
 
@@ -265,8 +284,12 @@ The threshold between current and delayed comes from the equipment configuration
 ## 10. Motion
 
 - Hover and focus: 120 ms. Menus and modals: 180 ms, `ease-out`.
+- **What appears and disappears stays in the page, invisible.** Modals, menus and tooltips use `opacity: 0` and `pointer-events: none` instead of `display: none`, with an opacity `transition` to fade in and out. The `fade` class in the global CSS does this.
+- Invisible also means inaccessible: the same class applies `visibility: hidden` at the end of the transition, so the element neither receives focus nor is read by screen readers.
+- `display: none` still applies to what changes with the screen width, such as the side navigation and the bottom bar.
 - Real-time values change without animation or flashing.
-- With `prefers-reduced-motion`, remove the transitions.
+- Only loading has continuous animation: the spinner turns in 800 ms and the skeleton pulses in 1600 ms.
+- With `prefers-reduced-motion`, remove transitions and animations; skeleton and spinner stay still.
 
 ## 11. Accessibility
 
@@ -340,6 +363,21 @@ Source of truth for the code. Components use tokens, never loose values. They li
     --radius-control: 6px;
     --radius-panel: 10px;
     --shadow-float: 0 8px 24px rgb(28 29 31 / 0.12);
+
+    --animate-spin: spin 800ms linear infinite;
+    --animate-skeleton: skeleton 1600ms ease-in-out infinite;
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @keyframes skeleton {
+        50% {
+            opacity: 0.5;
+        }
+    }
 }
 
 :root {
@@ -380,6 +418,8 @@ body {
 - [ ] Every number with a unit; every reading with its freshness.
 - [ ] Period and time zone visible.
 - [ ] Delayed, unavailable, empty, loading and error states implemented.
+- [ ] Loading uses a skeleton or spinner, with no text.
+- [ ] No glass effects: opaque surfaces, no blur.
 - [ ] Keyboard navigation and visible focus tested.
 - [ ] Checked at 375, 768 and 1440 px.
 

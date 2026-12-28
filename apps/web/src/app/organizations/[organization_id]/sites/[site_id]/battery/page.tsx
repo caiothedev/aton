@@ -47,6 +47,7 @@ export default async function BatteryPage(props: EnergyPageProps) {
             note: found ? siteDateTime(found.at, site.timezone) : undefined,
         }
     }
+
     return (
         <EnergyPage
             title="Bateria"

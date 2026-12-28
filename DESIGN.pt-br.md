@@ -25,8 +25,8 @@ Identidade visual e regras de interface do Aton. Vale para web, desktop e mobile
 | `--color-text-muted`     | `#696d74` | Timestamps, eixos, placeholder                | 5,2:1               |
 | `--color-border-control` | `#868a91` | Borda de inputs, checkbox e botão secundário  | 3,5:1               |
 | `--color-border`         | `#e3e5e8` | Divisores e contorno de painéis               | decorativo          |
-| `--color-surface`        | `#f7f8f9` | Hover de linha, cabeçalho de tabela, skeleton | -                   |
-| `--color-surface-strong` | `#f0f1f3` | Item selecionado, trilho de medidor           | -                   |
+| `--color-surface`        | `#f7f8f9` | Hover de linha, cabeçalho de tabela           | -                   |
+| `--color-surface-strong` | `#f0f1f3` | Item selecionado, trilho de medidor, skeleton | -                   |
 
 - O fundo da página é sempre `#ffffff`. Os cinzas claros marcam estados e regiões pequenas, nunca a página inteira.
 - `#000000` não é usado. O ponto mais escuro é `#1c1d1f`.
@@ -94,6 +94,10 @@ Fonte única: [Inter](https://fonts.google.com/specimen/Inter), pesos 400, 500 e
 
 **Sombra:** somente no que flutua sobre a página (menu, tooltip, modal): `0 8px 24px rgb(28 29 31 / 0.12)`. Painéis na página não têm sombra.
 
+**Sem vidro:** nada de _glassmorphism_ ou _liquid glass_. Superfícies são opacas: sem `backdrop-filter`, fundo translúcido com desfoque, brilho, reflexo ou refração. A única transparência é a do fundo escurecido atrás de um modal, sem desfoque.
+
+**Barra de rolagem:** 10 px, trilho em `surface-strong` e alça em `border-control`, que passa a `text-secondary` no hover.
+
 **Ícones:** [Lucide](https://lucide.dev), 16 px junto a texto e 20 px na navegação, traço de 1,5 px, na cor do texto ao lado. Sem emoji na interface.
 
 ## 5. Layout
@@ -146,7 +150,7 @@ Altura dos controles: 36 px com mouse, 44 px em toque. Todo elemento interativo 
 | Discreto   | Sem borda, fundo `surface` no hover | Ações em tabela e barra          |
 | Destrutivo | Fundo crítico, texto branco         | Confirmação de ação irreversível |
 
-O texto diz o que acontece: "Aprovar plano", não "Confirmar". Durante o envio, o botão mantém a largura e bloqueia novo clique.
+O texto diz o que acontece: "Aprovar plano", não "Confirmar". Durante o envio, o botão mantém a largura, troca o texto por um spin e bloqueia novo clique.
 
 ### Links e seleção
 
@@ -217,11 +221,26 @@ O limite entre atual e atrasado vem da configuração do equipamento, não da in
 
 **Estados de tela**
 
-- **Carregando:** skeleton no formato do conteúdo. Ao atualizar, mantenha os dados anteriores visíveis.
+- **Carregando:** skeleton ou spin, nunca texto. Veja abaixo.
 - **Vazio:** diga por que está vazio e ofereça a próxima ação.
 - **Erro:** diga o que falhou e ofereça "Tentar novamente". Uma falha em um painel não derruba a página.
 - **Conexão perdida:** faixa no topo com o horário da última atualização. Os valores passam a atrasados.
 - **Sem permissão:** informe qual acesso falta e quem pode concedê-lo.
+
+**Carregamento**
+
+| Situação                                      | Indicador                                                |
+| --------------------------------------------- | -------------------------------------------------------- |
+| Abrir uma página ou painel ainda sem conteúdo | Skeleton no formato do conteúdo                          |
+| Enviar um formulário ou executar uma ação     | Spin dentro do botão acionado                            |
+| Trocar período ou filtro, ou paginar          | Spin no controle acionado; os dados anteriores continuam |
+| Atualização automática ou em tempo real       | Nenhum                                                   |
+
+- **Nenhum texto na tela indica carregamento**, como "Carregando..." ou "Aguarde". Para leitores de tela, o skeleton tem um `aria-label` e o botão usa `aria-busy`.
+- Skeleton e spin não aparecem juntos na mesma região, e não há spin de página inteira.
+- O skeleton usa blocos opacos em `surface-strong`, com as dimensões do conteúdo final, para a tela não pular. Sem faixa de brilho passando.
+- O spin é o ícone `loader-circle`, de 16 px, na cor do texto que substitui.
+- "Carregando" como estado da bateria é um dado e continua em texto.
 
 ## 8. Gráficos
 
@@ -261,8 +280,12 @@ O limite entre atual e atrasado vem da configuração do equipamento, não da in
 ## 10. Movimento
 
 - Hover e foco: 120 ms. Menus e modais: 180 ms, `ease-out`.
+- **O que aparece e some fica na página, invisível.** Modais, menus e tooltips usam `opacity: 0` e `pointer-events: none` em vez de `display: none`, com `transition` de opacidade para surgir e sumir. A classe `fade` do CSS global faz isso.
+- Invisível também é inacessível: a mesma classe aplica `visibility: hidden` ao fim da transição, para o elemento não receber foco nem ser lido por leitores de tela.
+- `display: none` continua valendo para o que muda com a largura da tela, como a navegação lateral e a barra inferior.
 - Valores em tempo real trocam sem animação e sem piscar.
-- Com `prefers-reduced-motion`, remova as transições.
+- Só o carregamento tem animação contínua: o spin gira em 800 ms e o skeleton pulsa em 1600 ms.
+- Com `prefers-reduced-motion`, remova as transições e animações; skeleton e spin ficam parados.
 
 ## 11. Acessibilidade
 
@@ -336,6 +359,21 @@ Fonte de verdade para o código. Componentes usam tokens, nunca valores soltos. 
     --radius-control: 6px;
     --radius-panel: 10px;
     --shadow-float: 0 8px 24px rgb(28 29 31 / 0.12);
+
+    --animate-spin: spin 800ms linear infinite;
+    --animate-skeleton: skeleton 1600ms ease-in-out infinite;
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @keyframes skeleton {
+        50% {
+            opacity: 0.5;
+        }
+    }
 }
 
 :root {
@@ -376,6 +414,8 @@ body {
 - [ ] Todo número com unidade; toda leitura com atualidade.
 - [ ] Período e fuso horário visíveis.
 - [ ] Atrasado, indisponível, vazio, carregando e erro implementados.
+- [ ] Carregamento com skeleton ou spin, sem texto.
+- [ ] Nenhum efeito de vidro: superfícies opacas, sem desfoque.
 - [ ] Navegação por teclado e foco visível testados.
 - [ ] Conferido em 375, 768 e 1440 px.
 

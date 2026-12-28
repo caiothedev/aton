@@ -24,6 +24,7 @@ export default async function ConsumptionPage(props: EnergyPageProps) {
         loadBars(context, [{ assets, field: "energy_kwh" }]),
     ])
     const axis = { from: period.from, to: period.to, timeZone: site.timezone }
+
     return (
         <EnergyPage
             title="Consumo"

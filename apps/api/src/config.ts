@@ -4,6 +4,14 @@ export interface Config {
     databaseUrl: string
     auth: { databaseUrl: string; secret: string }
     broker: { url: string; key: string; secret: string }
+    /** Só para a Saúde do sistema; a API não depende deles. */
+    services: {
+        ingestion: string
+        processor: string
+        alertMonitor: string
+        outboxRelay: string
+        redpanda: string
+    }
     logLevel: string
     environment: string
 }
@@ -28,6 +36,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
             url: required("EMQX_API_URL"),
             key: required("EMQX_API_KEY"),
             secret: required("EMQX_API_SECRET"),
+        },
+        services: {
+            ingestion: required("INGESTION_URL"),
+            processor: required("PROCESSOR_URL"),
+            alertMonitor: required("ALERT_MONITOR_URL"),
+            outboxRelay: required("OUTBOX_RELAY_URL"),
+            redpanda: required("REDPANDA_ADMIN_URL"),
         },
         logLevel: env.LOG_LEVEL || "info",
         environment: env.ENVIRONMENT || "local",

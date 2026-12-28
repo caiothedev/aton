@@ -462,3 +462,33 @@ export const AlertSearch = Type.Object(
     },
     strict,
 )
+
+export const ServiceHealth = Type.Object({
+    service: Type.Union([
+        Type.Literal("api"),
+        Type.Literal("timescaledb"),
+        Type.Literal("emqx"),
+        Type.Literal("telemetry-ingestion"),
+        Type.Literal("redpanda"),
+        Type.Literal("telemetry-processor"),
+        Type.Literal("alert-monitor"),
+        Type.Literal("outbox-relay"),
+    ]),
+    status: Type.Union(
+        [
+            Type.Literal("ok"),
+            Type.Literal("not_ready"),
+            Type.Literal("unreachable"),
+        ],
+        {
+            description:
+                "ok: responde e está pronto; not_ready: responde, mas falta algo de que ele depende; unreachable: não respondeu a tempo",
+        },
+    ),
+})
+export type ServiceHealth = Static<typeof ServiceHealth>
+export const SystemHealth = Type.Object({
+    checked_at: Instant,
+    services: Type.Array(ServiceHealth),
+})
+export type SystemHealth = Static<typeof SystemHealth>

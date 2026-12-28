@@ -9,6 +9,7 @@ export default async function OrganizationPage(props: {
     const { organization_id } = await props.params
     const [first] = await api.sites(organization_id)
     if (first) redirect(`/organizations/${organization_id}/sites/${first.id}`)
+
     return (
         <Notice
             title="Nenhuma instalação cadastrada"

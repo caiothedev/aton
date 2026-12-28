@@ -12,6 +12,8 @@ import {
 } from "@/_lib/energy/period.ts"
 import type { EnergyContext } from "@/_server/energy.ts"
 import styles from "./energy.module.css"
+import { PeriodButton } from "./period-button.tsx"
+import { LinkContent } from "@/_components/ui/common/busy.tsx"
 import { Clock } from "@/_components/ui/common/now.tsx"
 import { PageHeader, SimulatedLabel } from "@/_components/ui/layout/page.tsx"
 import page from "@/_components/ui/layout/page.module.css"
@@ -95,7 +97,9 @@ export function EnergyPage(props: {
                                             ).date,
                                         )}
                                     >
-                                        Ver o período da última leitura
+                                        <LinkContent>
+                                            Ver o período da última leitura
+                                        </LinkContent>
                                     </Link>
                                 </>
                             ) : (
@@ -133,7 +137,7 @@ function PeriodPicker(props: {
                         className={styles.option}
                         aria-current={kind === period.kind ? "true" : undefined}
                     >
-                        {NAMES[kind]}
+                        <LinkContent>{NAMES[kind]}</LinkContent>
                     </Link>
                 ))}
             </div>
@@ -144,7 +148,9 @@ function PeriodPicker(props: {
                     aria-label="Período anterior"
                     title="Período anterior"
                 >
-                    <ChevronLeft {...arrow} />
+                    <LinkContent className="inline-flex">
+                        <ChevronLeft {...arrow} />
+                    </LinkContent>
                 </Link>
                 {period.next ? (
                     <Link
@@ -153,7 +159,9 @@ function PeriodPicker(props: {
                         aria-label="Próximo período"
                         title="Próximo período"
                     >
-                        <ChevronRight {...arrow} />
+                        <LinkContent className="inline-flex">
+                            <ChevronRight {...arrow} />
+                        </LinkContent>
                     </Link>
                 ) : (
                     <span className={styles.step} aria-hidden>
@@ -175,7 +183,7 @@ function PeriodPicker(props: {
                         required
                     />
                 </label>
-                <button>Ver período</button>
+                <PeriodButton />
             </Form>
         </div>
     )

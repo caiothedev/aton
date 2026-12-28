@@ -33,7 +33,9 @@ export async function submitLogin(page: Page, username: string) {
  */
 export async function overviewReady(page: Page) {
     await expect(page.getByRole("heading", { name: /^Alertas/ })).toBeVisible()
-    await expect(page.getByText("Carregando alertas…")).toBeHidden()
+    await expect(page.getByRole("status", { name: "Carregando" })).toHaveCount(
+        0,
+    )
 }
 
 /** Entra pela página pedida e confirma que voltou a ela. */

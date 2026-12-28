@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { LinkContent } from "@/_components/ui/common/busy.tsx"
 import { PageHeader } from "@/_components/ui/layout/page.tsx"
 import page from "@/_components/ui/layout/page.module.css"
 import { auditAction, auditChanges } from "@/_lib/organization/audit.ts"
@@ -39,6 +40,7 @@ export default async function AuditPage(props: {
     const people = new Map(
         members.map(({ user_id, name, email }) => [user_id, name ?? email]),
     )
+
     return (
         <>
             <PageHeader title="Alterações" back={back}>
@@ -80,7 +82,7 @@ export default async function AuditPage(props: {
             {next && (
                 <p className={page.more}>
                     <Link href={`${base}/audit?after=${next}`}>
-                        Ver mais antigas
+                        <LinkContent>Ver mais antigas</LinkContent>
                     </Link>
                 </p>
             )}

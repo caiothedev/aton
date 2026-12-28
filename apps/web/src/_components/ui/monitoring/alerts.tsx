@@ -17,6 +17,7 @@ import {
 import { elapsed, siteDateTime } from "@/_lib/shared/format.ts"
 import { Button } from "@/_components/ui/common/button.tsx"
 import { useNow } from "@/_components/ui/common/now.tsx"
+import { AlertsSkeleton } from "@/_components/ui/layout/skeleton.tsx"
 
 const ICONS: Record<Alert["severity"], LucideIcon> = {
     critical: OctagonAlert,
@@ -58,13 +59,14 @@ export function Alerts(props: {
                 {items && items.length > 0 ? ` (${items.length})` : ""}
             </h2>
             <NewCritical items={items} nameOf={nameOf} />
-            {!items && (
-                <p className="wrap-anywhere text-text-secondary">
-                    {lost
-                        ? "Não foi possível carregar os alertas."
-                        : "Carregando alertas…"}
-                </p>
-            )}
+            {!items &&
+                (lost ? (
+                    <p className="wrap-anywhere text-text-secondary">
+                        Não foi possível carregar os alertas.
+                    </p>
+                ) : (
+                    <AlertsSkeleton />
+                ))}
             {items?.length === 0 && (
                 <p className="wrap-anywhere text-text-secondary">
                     Nenhum alerta aberto nesta instalação.
@@ -160,7 +162,7 @@ export function AlertItem(props: {
             {acknowledge && !alert.acknowledged_at && (
                 <Button
                     className="justify-self-start"
-                    disabled={state === "sending"}
+                    busy={state === "sending"}
                     onClick={send}
                 >
                     Reconhecer

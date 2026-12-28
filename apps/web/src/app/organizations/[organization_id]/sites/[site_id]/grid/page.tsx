@@ -37,6 +37,7 @@ export default async function GridPage(props: EnergyPageProps) {
               ],
           ] as const)
         : []
+
     return (
         <EnergyPage
             title="Rede elétrica"

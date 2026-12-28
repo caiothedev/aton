@@ -159,6 +159,7 @@ interface Issued {
 export function CredentialActions({ asset }: { asset: Asset }) {
     const router = useRouter()
     const [issued, setIssued] = useState<Issued | null>(null)
+    const [showing, setShowing] = useState(false)
     const [stillConnected, setStillConnected] = useState(false)
     const active = asset.credential.status === "active"
     const url = `${assetUrl(asset)}/credential`
@@ -173,6 +174,7 @@ export function CredentialActions({ asset }: { asset: Asset }) {
                     action={async () => {
                         const issued = await send<Issued>("PUT", url)
                         setIssued(issued)
+                        setShowing(true)
                         setStillConnected(active && !issued.disconnected)
                     }}
                 >
@@ -203,40 +205,44 @@ export function CredentialActions({ asset }: { asset: Asset }) {
                 )}
             </div>
             {stillConnected && <p role="alert">{STILL_CONNECTED}</p>}
-            {issued && (
-                <Dialog
-                    title="Guarde a credencial agora"
-                    keep
-                    onClose={() => setIssued(null)}
-                >
-                    <p>
-                        A senha não pode ser consultada depois. Se ela se
-                        perder, será preciso trocar a credencial.
-                    </p>
-                    <div className={styles.field}>
-                        <span>Usuário</span>
-                        <CopyId
-                            value={issued.username}
-                            label="Copiar usuário"
-                        />
-                    </div>
-                    <div className={styles.field}>
-                        <span>Senha</span>
-                        <CopyId value={issued.password} label="Copiar senha" />
-                    </div>
-                    <div className={styles.actions}>
-                        <Button
-                            variant="primary"
-                            onClick={() => {
-                                setIssued(null)
-                                router.refresh()
-                            }}
-                        >
-                            Já guardei a senha
-                        </Button>
-                    </div>
-                </Dialog>
-            )}
+            <Dialog
+                open={showing}
+                title="Guarde a credencial agora"
+                keep
+                onClose={() => setShowing(false)}
+                // A senha não fica na página depois de a janela sumir.
+                onClosed={() => setIssued(null)}
+            >
+                <p>
+                    A senha não pode ser consultada depois. Se ela se perder,
+                    será preciso trocar a credencial.
+                </p>
+                <div className={styles.field}>
+                    <span>Usuário</span>
+                    <CopyId
+                        value={issued?.username ?? ""}
+                        label="Copiar usuário"
+                    />
+                </div>
+                <div className={styles.field}>
+                    <span>Senha</span>
+                    <CopyId
+                        value={issued?.password ?? ""}
+                        label="Copiar senha"
+                    />
+                </div>
+                <div className={styles.actions}>
+                    <Button
+                        variant="primary"
+                        onClick={() => {
+                            setShowing(false)
+                            router.refresh()
+                        }}
+                    >
+                        Já guardei a senha
+                    </Button>
+                </div>
+            </Dialog>
         </>
     )
 }

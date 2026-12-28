@@ -26,6 +26,7 @@ export default async function SiteSettingsPage(props: {
     const manager = canManage(organization.role)
     const today = local(Date.now(), site.timezone).date
     const taken = tariffs.map(({ valid_from }) => valid_from)
+
     return (
         <>
             <PageHeader

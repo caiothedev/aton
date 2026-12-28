@@ -1,5 +1,3 @@
 export default function Plataform() {
-    return (
-        <div></div>
-    )
+    return <div></div>
 }

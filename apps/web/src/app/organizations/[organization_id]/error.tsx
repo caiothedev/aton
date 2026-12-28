@@ -1,12 +1,13 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { startTransition } from "react"
+import { useTransition } from "react"
 import { Button } from "@/_components/ui/common/button.tsx"
 import { Notice } from "@/_components/ui/layout/notice.tsx"
 
 export default function ErrorPage({ reset }: { reset: () => void }) {
     const router = useRouter()
+    const [retrying, startTransition] = useTransition()
     const retry = () =>
         startTransition(() => {
             router.refresh()
@@ -16,7 +17,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
         <Notice
             title="Não foi possível carregar os dados"
             action={
-                <Button variant="primary" onClick={retry}>
+                <Button variant="primary" busy={retrying} onClick={retry}>
                     Tentar novamente
                 </Button>
             }

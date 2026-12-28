@@ -59,6 +59,9 @@ export function Chart(props: {
     // Até medir, usa uma largura qualquer; o excesso fica escondido.
     const [outer, setOuter] = useState(640)
     const [active, setActive] = useState<number | null>(null)
+    // O tooltip some com o último valor, sem esvaziar no meio da transição.
+    const [last, setLast] = useState<number | null>(null)
+    if (active !== null && active !== last) setLast(active)
     const [table, setTable] = useState(false)
     useEffect(() => {
         const element = box.current
@@ -81,8 +84,10 @@ export function Chart(props: {
     })
     // Os dados podem ter mudado depois da última interação.
     const index = active === null ? null : Math.min(active, count - 1)
-    const detail = index === null ? null : props.detail(index)
-    const cursor = index === null ? 0 : props.position(index, width)
+    const shown = Math.min(last ?? count - 1, count - 1)
+    const detail = props.detail(shown)
+    const cursor = props.position(shown, width)
+    const open = index !== null || undefined
     const spoken = props.detail(index ?? count - 1)
 
     const move = (event: KeyboardEvent) => {
@@ -188,37 +193,35 @@ export function Chart(props: {
                     ))}
                     <g transform={`translate(${MARGIN.left} 0)`}>
                         {props.children({ y, width })}
-                        {detail && (
-                            <line
-                                x1={cursor}
-                                x2={cursor}
-                                y1={MARGIN.top}
-                                y2={bottom}
-                                className={styles.cursor}
-                            />
-                        )}
+                        <line
+                            x1={cursor}
+                            x2={cursor}
+                            y1={MARGIN.top}
+                            y2={bottom}
+                            className={`${styles.cursor} fade`}
+                            data-open={open}
+                        />
                     </g>
                 </svg>
-                {detail && (
-                    <div
-                        className={styles.tooltip}
-                        aria-hidden
-                        // Do lado com mais espaço.
-                        style={
-                            cursor > width / 2
-                                ? { right: outer - MARGIN.left - cursor + 8 }
-                                : { left: MARGIN.left + cursor + 8 }
-                        }
-                    >
-                        <p>{detail.title}</p>
-                        {detail.lines.map(({ text, color }) => (
-                            <p key={text} className={styles.line}>
-                                {color && <Mark color={color} />}
-                                {text}
-                            </p>
-                        ))}
-                    </div>
-                )}
+                <div
+                    className={`${styles.tooltip} fade`}
+                    data-open={open}
+                    aria-hidden
+                    // Do lado com mais espaço.
+                    style={
+                        cursor > width / 2
+                            ? { right: outer - MARGIN.left - cursor + 8 }
+                            : { left: MARGIN.left + cursor + 8 }
+                    }
+                >
+                    <p>{detail.title}</p>
+                    {detail.lines.map(({ text, color }) => (
+                        <p key={text} className={styles.line}>
+                            {color && <Mark color={color} />}
+                            {text}
+                        </p>
+                    ))}
+                </div>
             </div>
             <details onToggle={(event) => setTable(event.currentTarget.open)}>
                 <summary className={styles.summary}>

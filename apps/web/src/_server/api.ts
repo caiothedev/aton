@@ -12,6 +12,7 @@ import type {
     Organization,
     Reading,
     Site,
+    SystemHealth,
     Tariff,
 } from "@aton/api/schemas"
 import { PATH_HEADER } from "@/proxy.ts"
@@ -107,6 +108,7 @@ export const api = {
         return items
     },
     me: () => get("/me") as Promise<Me>,
+    systemHealth: () => get("/system/health") as Promise<SystemHealth>,
     organizations: () => list("/organizations") as Promise<Organization[]>,
     organization: (id: string) => get(org(id)) as Promise<Organization>,
     members: (id: string) => list(`${org(id)}/members`) as Promise<Member[]>,

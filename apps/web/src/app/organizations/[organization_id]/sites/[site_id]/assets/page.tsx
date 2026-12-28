@@ -27,6 +27,7 @@ export default async function AssetsPage(props: {
         states.map((state) => [state.asset_id, state.occurred_at]),
     )
     const manager = canManage(organization.role)
+
     return (
         <Clock serverNow={Date.now()}>
             <PageHeader

@@ -38,6 +38,7 @@ export default async function AssetPage(props: {
     const state = states.find((state) => state.asset_id === asset.id)
     const manager = canManage(organization.role)
     const { status, changed_at } = asset.credential
+
     return (
         <Clock serverNow={Date.now()}>
             <PageHeader

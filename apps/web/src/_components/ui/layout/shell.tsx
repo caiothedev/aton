@@ -9,6 +9,7 @@ import {
     ChevronsUpDown,
     Cpu,
     Ellipsis,
+    HeartPulse,
     LayoutDashboard,
     LogOut,
     MapPin,
@@ -127,6 +128,11 @@ export function Shell(props: {
                           },
                       ]
                     : []),
+                {
+                    href: `${base}/health`,
+                    label: "Saúde do sistema",
+                    icon: HeartPulse,
+                },
                 {
                     href: `${base}/settings`,
                     label: "Organização",
@@ -259,7 +265,7 @@ function CompactNavigation({ groups }: { groups: Group[] }) {
                 ref={menu}
                 id="more-pages"
                 popover="auto"
-                className={styles.more}
+                className={`${styles.more} fade`}
             >
                 <ul>
                     {others.map((item) => (
@@ -313,7 +319,7 @@ function SitePicker(props: {
                 ref={menu}
                 id="site-picker"
                 popover="auto"
-                className={styles.menu}
+                className={`${styles.menu} fade`}
             >
                 <h2>Instalações de {organization.name}</h2>
                 <ul>

@@ -30,6 +30,7 @@ export default async function SolarPage(props: EnergyPageProps) {
     ])
     const axis = { from: period.from, to: period.to, timeZone: site.timezone }
     const irradiance = lines?.each("irradiance_w_m2", "irradiance_avg_w_m2")
+
     return (
         <EnergyPage
             title="Geração solar"

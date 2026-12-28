@@ -12,6 +12,7 @@ import type { Broker } from "./broker.ts"
 import type { ChangeFeed } from "./changes.ts"
 import type { Database } from "./database.ts"
 import { ApiError, handleError } from "./errors.ts"
+import { healthRoutes, type SystemMonitor } from "./health.ts"
 import type { Accounts } from "./identity.ts"
 import { observeRequest } from "./metrics.ts"
 import { organizationRoutes } from "./organizations.ts"
@@ -45,6 +46,7 @@ export async function buildApp(options: {
     accounts: Accounts
     broker: Broker
     changes: ChangeFeed
+    monitor: SystemMonitor
     logger?: FastifyServerOptions["logger"]
 }) {
     const app = Fastify({
@@ -115,6 +117,7 @@ export async function buildApp(options: {
             await v1.register(alertRoutes, { database })
             await v1.register(auditRoutes, { database })
             await v1.register(streamRoutes, { database, changes })
+            await v1.register(healthRoutes, { monitor: options.monitor })
         },
         { prefix: "/api/v1" },
     )

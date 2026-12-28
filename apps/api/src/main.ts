@@ -4,6 +4,7 @@ import { emqxBroker } from "./broker.ts"
 import { changeFeed } from "./changes.ts"
 import { loadConfig } from "./config.ts"
 import { connect } from "./database.ts"
+import { databaseCheck, httpCheck, systemMonitor } from "./health.ts"
 import { AUDIENCE, connectIdentity, ISSUER } from "./identity.ts"
 import { operationsServer } from "./metrics.ts"
 
@@ -29,6 +30,15 @@ const app = await buildApp({
         keys: identity.keys,
     }),
     broker: emqxBroker(config.broker),
+    monitor: systemMonitor({
+        timescaledb: databaseCheck(database.ping),
+        emqx: httpCheck(`${config.broker.url}/status`),
+        "telemetry-ingestion": httpCheck(`${config.services.ingestion}/readyz`),
+        redpanda: httpCheck(`${config.services.redpanda}/v1/status/ready`),
+        "telemetry-processor": httpCheck(`${config.services.processor}/readyz`),
+        "alert-monitor": httpCheck(`${config.services.alertMonitor}/readyz`),
+        "outbox-relay": httpCheck(`${config.services.outboxRelay}/readyz`),
+    }),
     // Mesmo formato dos serviços em Go.
     logger: {
         level: config.logLevel,

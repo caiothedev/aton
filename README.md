@@ -6,7 +6,7 @@
 
 Distributed energy platform: it receives telemetry from sites with solar generation, battery, load and grid, then validates it, processes it and stores the history. The data comes from a simulator; **for now, do not use this project to control real equipment.** Wait for the stable (production) release and the safety documentation.
 
-What exists today is the telemetry flow, from device to database; the API, with registration, tariffs, telemetry queries, alerts and real-time updates; and the dashboard, with the overview, the energy pages, alerts and administration:
+What exists today is the telemetry flow, from device to database; the API, with registration, tariffs, telemetry queries, alerts and real-time updates; and the dashboard, with the overview, the energy pages, alerts, system health and administration:
 
 ```mermaid
 flowchart LR

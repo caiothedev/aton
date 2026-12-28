@@ -117,6 +117,21 @@ O `alert-monitor` compara a cada 5 segundos o estado atual dos equipamentos com 
 
 Cada mudança grava um evento na tabela `outbox`, na mesma transação. O `outbox-relay` os publica em `alert.events`. Com o Redpanda fora do ar, eles esperam no banco. A decisão está no [ADR-013](../decisions/ADR-013-alerts-and-outbox.md).
 
+## Saúde do sistema
+
+`GET /system/health` diz quais serviços respondem, e a página Saúde do sistema a consulta a cada 10 segundos, só com a aba à vista.
+
+| Estado        | Significado                                       |
+| ------------- | ------------------------------------------------- |
+| `ok`          | Responde e está pronto                            |
+| `not_ready`   | Responde, mas falta algo de que ele depende       |
+| `unreachable` | Não respondeu em 6 segundos, ou está fora da rede |
+
+- A API pergunta a cada serviço pela rede interna, e o resultado vale por 5 segundos para todos.
+- Vale para a plataforma inteira: qualquer pessoa com conta vê a mesma lista, que só tem nomes e estados. Endereços e motivos ficam nos logs de cada serviço.
+- A rota não usa o banco, mas entrar e renovar o acesso usam. Com o banco fora do ar, a página já aberta mostra a falha por até 5 minutos; depois, avisa que não consegue verificar.
+- Latência, filas e _consumer lag_ não aparecem; continuam só nas métricas.
+
 ## Backpressure
 
 O EMQX mantém até 1.000 mensagens sem confirmação com a ingestão, e esse é o limite do que ela guarda em memória. O restante espera na fila do broker, com até 100.000 mensagens.
@@ -155,4 +170,5 @@ Leituras até 5 minutos no futuro são aceitas, para tolerar pequenas diferença
 - Uma única instância de ingestão. O processador escala até o número de partições.
 - Mesmo `event_id` com outro `occurred_at` conta como leitura diferente, porque a hypertable exige a coluna de tempo na chave.
 - Sem tracing, Prometheus ou Grafana; os serviços já expõem `/metrics`.
+- A Saúde do sistema não guarda histórico nem avisa ninguém, e com réplicas do processador verifica só o principal.
 - Medido só até 1.000 mensagens/s, em execuções curtas; veja os [resultados](../benchmarks/2026-12-26-ingestion.md). As metas do planejamento continuam sem validação.

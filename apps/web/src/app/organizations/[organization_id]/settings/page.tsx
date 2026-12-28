@@ -26,6 +26,7 @@ export default async function SettingsPage(props: {
     ])
     const manager = canManage(organization.role)
     const base = `/organizations/${organization_id}`
+
     return (
         <>
             <PageHeader

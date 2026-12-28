@@ -102,13 +102,6 @@
     }
 }
 
-.skeleton {
-    height: 56px;
-    margin-bottom: var(--space-2);
-    border-radius: var(--radius-control);
-    background: var(--color-surface);
-}
-
 .details {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
