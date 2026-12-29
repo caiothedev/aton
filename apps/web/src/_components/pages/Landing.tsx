@@ -128,13 +128,13 @@ export function Landing() {
                     </div>
                 </div>
                 <Marquee items={MARQUEE} />
-                <div className="col-start-2 grid gap-12 lg:grid-cols-2 lg:gap-16">
+                <div className="col-start-2 grid gap-12 lg:grid-cols-2 lg:gap-16 py-6">
                     <List title="O que você acompanha" items={SOURCES} />
                     <List title="O que vira alerta" items={ALERTS} />
                 </div>
                 <section
                     aria-labelledby="steps"
-                    className="col-start-2 grid gap-4"
+                    className="col-start-2 grid gap-4 py-6"
                 >
                     <h2 id="steps">Do equipamento ao painel</h2>
                     <ol className="m-0 grid list-none gap-6 p-0 md:grid-cols-3">

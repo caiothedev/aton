@@ -1,3 +1,4 @@
+import Logo from "@/_components/ui/Logo"
 import Link from "next/link"
 
 const link = "bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-bottom-left bg-no-repeat text-ink no-underline transition-[background-size] duration-(--duration-base) ease-out hover:bg-[length:100%_1px] focus-visible:bg-[length:100%_1px]"
@@ -7,7 +8,7 @@ export default function Footer() {
         <footer className="mt-auto border-t border-border">
             <div className="mx-auto flex w-full max-w-300 flex-wrap justify-between gap-x-8 gap-y-4 px-4 py-6 text-text-secondary md:px-6 lg:px-8">
                 <div>
-                    <span className="font-semibold text-ink">Aton</span>
+                    <Logo />
                 </div>
                 <div className="flex flex-col gap-3">
                     <div className="col-[5/-1] columns-4 gap-0 max-xl:col-[4/-1] max-xl:columns-3 max-lg:col-[1/-1] max-lg:columns-2 max-xs:columns-1">
