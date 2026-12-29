@@ -85,12 +85,23 @@ const STEPS = [
     },
 ]
 
+const MARQUEE = [
+    "Baterias",
+    "Painéis solares",
+    "Inversores",
+    "Rede elétrica",
+    "Medidores",
+    "Consumo",
+    "Sensores",
+    "Alertas",
+]
+
 /** Página de entrada para quem ainda não entrou na conta. */
 export function Landing() {
     return (
         <>
-            <main className="mx-auto grid w-full max-w-300 gap-16 px-4 py-12 md:px-6 lg:px-8 lg:py-16">
-                <div className="flex flex-col items-center justify-center gap-6 text-center">
+            <main className="mx-auto grid w-full max-w-300 gap-16 md:gap-20 px-4 py-12 md:px-6 lg:px-8 lg:py-16">
+                <div className="min-h-[60dvh] flex flex-col items-center justify-center gap-6 text-center">
                     <h1 className="max-w-[18ch] text-main-title">
                         Veja de onde vem toda a sua energia agora
                     </h1>
@@ -114,6 +125,7 @@ export function Landing() {
                         </Link>
                     </div>
                 </div>
+                <Marquee items={MARQUEE} />
                 <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
                     <List title="O que você acompanha" items={SOURCES} />
                     <List title="O que vira alerta" items={ALERTS} />
@@ -136,12 +148,78 @@ export function Landing() {
                         ))}
                     </ol>
                 </section>
-                <section aria-labelledby="cta">
-
+                <section
+                    aria-labelledby="cta"
+                    className="flex flex-col items-start gap-6 rounded-panel bg-surface-strong p-6 md:flex-row md:items-center md:justify-between md:gap-12 lg:p-12"
+                >
+                    <div className="grid gap-3">
+                        <h2
+                            id="cta"
+                            className="max-w-[24ch] text-metric text-balance"
+                        >
+                            Acompanhe a energia da sua instalação
+                        </h2>
+                        <p className="max-w-[52ch] text-[16px]/6 text-text-secondary">
+                            Crie a sua conta e envie o seu ID a quem administra
+                            a organização. Assim que incluírem você, o painel já
+                            abre com os dados dela.
+                        </p>
+                    </div>
+                    <div className="flex flex-row items-center gap-2">
+                        <div className="flex flex-row gap-2">
+                            <Link
+                                href="/auth/sign-up"
+                                className={buttonClass("primary")}
+                            >
+                                Criar conta
+                            </Link>
+                            <Link
+                                href="/auth/login"
+                                className={buttonClass("secondary")}
+                            >
+                                Entrar
+                            </Link>
+                        </div>
+                        <span className="font-semibold">ou</span>
+                        <div>
+                            <Link
+                                href="/about"
+                                className={buttonClass("primary")}
+                            >
+                                Explorar funcionalidades
+                            </Link>
+                        </div>
+                    </div>
                 </section>
             </main>
             <Footer />
         </>
+    )
+}
+
+/** Faixa em movimento contínuo, que para com o mouse em cima. */
+function Marquee({ items }: { items: string[] }) {
+    return (
+        <div className="overflow-hidden border-y border-border py-6 mask-x-from-90% mask-x-to-100% rotate-1">
+            <div className="flex w-max min-w-[200%] animate-marquee hover:[animation-play-state:paused]">
+                {[false, true].map((copy) => (
+                    <ul
+                        key={String(copy)}
+                        aria-hidden={copy}
+                        className="flex flex-1 justify-around"
+                    >
+                        {items.map((item) => (
+                            <li
+                                key={item}
+                                className="flex items-center whitespace-nowrap text-[18px] font-semibold uppercase mx-4"
+                            >
+                                {item}
+                            </li>
+                        ))}
+                    </ul>
+                ))}
+            </div>
+        </div>
     )
 }
 

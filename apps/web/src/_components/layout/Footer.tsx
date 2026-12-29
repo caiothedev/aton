@@ -21,8 +21,8 @@ export default function Footer() {
                         <div className="flex flex-col gap-1.5 break-inside-avoid pb-7">
                             <span>Auth</span>
                             <div className="flex flex-col items-start gap-1">
-                                <Link href="" className={link}>Registro</Link>
-                                <Link href="" className={link}>Login</Link>
+                                <Link href="/auth/sign-up" className={link}>Registro</Link>
+                                <Link href="/auth/login" className={link}>Login</Link>
                             </div>
                         </div>
                         <div className="flex flex-col gap-1.5 break-inside-avoid pb-7">

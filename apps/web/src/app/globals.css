@@ -61,6 +61,15 @@
     --animate-spin: spin 800ms linear infinite;
     --animate-skeleton: skeleton 1600ms ease-in-out infinite;
 
+    --animate-marquee: marquee 40s linear infinite;
+
+    /* A faixa tem duas cópias iguais: ao andar metade, volta ao início sem salto. */
+    @keyframes marquee {
+        to {
+            transform: translateX(-50%);
+        }
+    }
+
     @keyframes spin {
         to {
             transform: rotate(360deg);
@@ -88,7 +97,7 @@
     --space-16: 64px;
 
     /* O cabeçalho comum a todas as páginas, com a borda. */
-    --header-height: 48px;
+    --header-height: 52px;
 
     --duration-fast: 120ms;
     --duration-base: 180ms;
