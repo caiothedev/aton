@@ -1,6 +1,6 @@
 "use client"
 
-import { line } from "d3-shape"
+import { area, line } from "d3-shape"
 import { siteDateTime, siteTime } from "@/_lib/shared/format.ts"
 import type { Point } from "@/_lib/energy/series.ts"
 import { timeTicks } from "@/_lib/energy/ticks.ts"
@@ -11,6 +11,13 @@ const DIGITS = { kW: 2, "%": 1, "°C": 1, V: 1, Hz: 2, "W/m²": 0 }
 export type Unit = keyof typeof DIGITS
 
 const HALF_HOUR_MS = 1_800_000
+
+/** Incerteza de uma previsão. */
+export interface Band {
+    at: number
+    low: number
+    high: number
+}
 
 export function LineChart(props: {
     label: string
@@ -28,9 +35,12 @@ export function LineChart(props: {
     zero?: boolean
     domain?: [number, number]
     limits?: { label: string; value: number }[]
+    /** Previsão, e não leitura: a linha é tracejada. */
+    forecast?: boolean
+    band?: Band[]
 }) {
     const { label, unit, color, points, from, to, timeZone } = props
-    const { sides, limits = [] } = props
+    const { sides, limits = [], band = [] } = props
     const known = points.filter(
         (point): point is { at: number; value: number } => point.value !== null,
     )
@@ -39,6 +49,7 @@ export function LineChart(props: {
     const values = [
         ...known.map(({ value }) => value),
         ...limits.map(({ value }) => value),
+        ...band.flatMap(({ low, high }) => [low, high]),
         ...(props.zero ? [0] : []),
     ]
     let min = values.reduce((a, b) => Math.min(a, b))
@@ -56,6 +67,13 @@ export function LineChart(props: {
         const amount = unit === "%" ? `${shown}%` : `${shown} ${unit}`
         if (!sides || Math.abs(value) < 0.005) return amount
         return `${value > 0 ? sides.positive : sides.negative} ${amount}`
+    }
+    const ranges = new Map(band.map((range) => [range.at, range]))
+    const rangeText = (at: number) => {
+        const range = ranges.get(at)
+        return range
+            ? `${number.format(range.low)} a ${number.format(range.high)} ${unit}`
+            : "—"
     }
     const when = (at: number) =>
         props.hourly
@@ -85,7 +103,12 @@ export function LineChart(props: {
                 return point
                     ? {
                           title: when(point.at),
-                          lines: [{ text: text(point.value), color }],
+                          lines: [
+                              { text: text(point.value), color },
+                              ...(ranges.has(point.at)
+                                  ? [{ text: `Faixa: ${rangeText(point.at)}` }]
+                                  : []),
+                          ],
                       }
                     : { title: "", lines: [] }
             }}
@@ -93,11 +116,13 @@ export function LineChart(props: {
             columns={[
                 props.hourly ? "Média da hora" : "Horário",
                 sides ? label : `${label} (${unit})`,
+                ...(band.length > 0 ? ["Faixa"] : []),
             ]}
             rows={() =>
                 known.map(({ at, value }) => [
                     when(at),
                     sides ? text(value) : number.format(value),
+                    ...(band.length > 0 ? [rangeText(at)] : []),
                 ])
             }
         >
@@ -121,6 +146,18 @@ export function LineChart(props: {
                             </text>
                         </g>
                     ))}
+                    {band.length > 0 && (
+                        <path
+                            d={
+                                area<Band>()
+                                    .x(({ at }) => x(at, width))
+                                    .y0(({ low }) => y(low))
+                                    .y1(({ high }) => y(high))(band) ?? ""
+                            }
+                            fill={color}
+                            fillOpacity={0.15}
+                        />
+                    )}
                     <path
                         d={
                             line<Point>()
@@ -131,6 +168,7 @@ export function LineChart(props: {
                         fill="none"
                         stroke={color}
                         strokeWidth={2}
+                        strokeDasharray={props.forecast ? "6 5" : undefined}
                         strokeLinejoin="round"
                         // Uma leitura isolada entre falhas aparece como um ponto.
                         strokeLinecap="round"

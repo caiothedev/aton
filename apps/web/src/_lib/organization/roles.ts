@@ -10,6 +10,7 @@ export const ROLES: Record<Role, string> = {
 /** As regras que valem são as do servidor; estas só evitam mostrar ações recusadas. */
 export const canManage = (role: Role) => role === "owner" || role === "admin"
 export const canAcknowledge = (role: Role) => role !== "viewer"
+export const canDecide = (role: Role) => role !== "viewer"
 
 /** Só um proprietário cria, altera ou remove outro. */
 export const canManageMember = (mine: Role, theirs: Role) =>

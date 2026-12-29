@@ -1258,6 +1258,9 @@ unidades e atualidade corretamente.
 **Critério de aceite:** plano respeita restrições e apresenta comparação
 mensurável com a estratégia baseline.
 
+**Escopo decidido em 28/12/2026:** um só serviço, `energy-planner`, faz a
+previsão e a otimização, como descrito no ADR-008.
+
 ### Fase 7 --- Confiabilidade e segurança (semanas 19--21)
 
 **Atividades**

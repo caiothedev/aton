@@ -6,7 +6,7 @@
 
 Plataforma distribuída de energia: recebe telemetria de instalações com geração solar, bateria, consumo e rede, valida, processa e guarda o histórico. Os dados vêm de um simulador; **por enquanto, não use este projeto para controlar equipamentos reais,** espere a versão de estável (produção) e a documentação de segurança.
 
-O que existe hoje é o fluxo de telemetria, do dispositivo ao banco, a API, com cadastros, tarifas, consulta da telemetria, alertas e tempo real, e o dashboard, com a visão geral, as páginas de energia, os alertas, a saúde do sistema e a administração:
+O que existe hoje é o fluxo de telemetria, do dispositivo ao banco, a API, com cadastros, tarifas, consulta da telemetria, alertas e tempo real, e o dashboard, com a visão geral, as páginas de energia, os alertas, os planos de energia, a saúde do sistema e a administração:
 
 ```mermaid
 flowchart LR
@@ -21,6 +21,7 @@ flowchart LR
     A --> T
     E -.->|credenciais| T
     T <--> M["alert-monitor<br/>Go"]
+    T <--> L["energy-planner<br/>Python"]
     T --> O["outbox-relay<br/>Go"]
     O -->|alert.events| R
 ```
@@ -71,6 +72,18 @@ Se você já tinha simulado antes desta versão, assuma a organização dos dado
 ```sh
 npm run organization:adopt org_001 ana
 ```
+
+### Planos de energia
+
+A cada hora, o `energy-planner` prevê a geração e o consumo e propõe como usar a bateria nas próximas 24 horas ao menor custo. A página Planos mostra o motivo de cada etapa e a comparação com o autoconsumo. **São recomendações simuladas: aprovar não envia comando nenhum.**
+
+O simulador não cadastra tarifa nem limites. Para ver um plano:
+
+1. Deixe `npm run simulate -- --live --history-hours 200` rodando. Com 8 dias de leituras, a previsão mede o próprio erro.
+2. Em Equipamentos, informe os limites da bateria (10 kWh, SOC de 10% a 95%, 3 kW de carga e de descarga) e da conexão à rede (10 kW de importação, 5 kW de exportação).
+3. Em Organização, abra a instalação e cadastre uma tarifa.
+
+O plano aparece em até 5 minutos. Se faltar algo, a página diz o quê.
 
 ### Simulador
 

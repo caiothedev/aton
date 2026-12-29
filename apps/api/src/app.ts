@@ -16,6 +16,7 @@ import { healthRoutes, type SystemMonitor } from "./health.ts"
 import type { Accounts } from "./identity.ts"
 import { observeRequest } from "./metrics.ts"
 import { organizationRoutes } from "./organizations.ts"
+import { planRoutes } from "./plans.ts"
 import { siteRoutes } from "./sites.ts"
 import { streamRoutes } from "./stream.ts"
 import { tariffRoutes } from "./tariffs.ts"
@@ -115,6 +116,7 @@ export async function buildApp(options: {
             await v1.register(tariffRoutes, { database })
             await v1.register(telemetryRoutes, { database })
             await v1.register(alertRoutes, { database })
+            await v1.register(planRoutes, { database })
             await v1.register(auditRoutes, { database })
             await v1.register(streamRoutes, { database, changes })
             await v1.register(healthRoutes, { monitor: options.monitor })

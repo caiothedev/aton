@@ -128,6 +128,9 @@ export type AssetType = Static<typeof AssetType>
 const Power = Type.Number({ minimum: 0, maximum: 100_000 })
 const Percent = Type.Number({ minimum: 0, maximum: 100 })
 const Temperature = Type.Number({ minimum: -60, maximum: 150 })
+/** Uma eficiência perto de zero só pode ser engano. */
+const Efficiency = Type.Number({ minimum: 1, maximum: 100 })
+const Price = Type.Number({ minimum: 0, maximum: 100_000 })
 
 export const Configuration = Type.Partial(
     Type.Object({
@@ -140,6 +143,9 @@ export const Configuration = Type.Partial(
         max_soc_percent: Percent,
         max_charge_kw: Power,
         max_discharge_kw: Power,
+        charge_efficiency_percent: Efficiency,
+        discharge_efficiency_percent: Efficiency,
+        wear_cost_per_kwh: Price,
         import_limit_kw: Power,
         export_limit_kw: Power,
         min_temperature_c: Temperature,
@@ -217,7 +223,6 @@ export const IssuedCredential = Type.Object({
 })
 export const RevokedCredential = Type.Object({ disconnected: Disconnected })
 
-const Price = Type.Number({ minimum: 0, maximum: 100_000 })
 const PlainDate = Type.String({ format: "date" })
 
 export const TariffPeriod = Type.Object(
@@ -463,6 +468,167 @@ export const AlertSearch = Type.Object(
     strict,
 )
 
+const PlanId = Type.String({ format: "uuid" })
+const PlanStatus = Type.Union(
+    [
+        Type.Literal("proposed"),
+        Type.Literal("approved"),
+        Type.Literal("cancelled"),
+        Type.Literal("expired"),
+    ],
+    {
+        description:
+            "expired: outro plano o substituiu antes de uma decisão, ou o prazo dele acabou",
+    },
+)
+
+const PlanCost = Type.Object(
+    {
+        total: Type.Number({
+            description: "energy + wear - stored; negativo é receita",
+        }),
+        energy: Type.Number({ description: "Compras menos vendas" }),
+        wear: Type.Number({ description: "Desgaste da bateria" }),
+        stored: Type.Number({
+            description:
+                "Valor da energia que a bateria ganhou; negativo se ela perdeu",
+        }),
+        imported_kwh: Type.Number(),
+        exported_kwh: Type.Number(),
+        unserved_kwh: Type.Number({
+            description: "Consumo que os limites não deixam atender",
+        }),
+    },
+    { description: "Na moeda do plano, pela previsão" },
+)
+
+const planFields = {
+    id: PlanId,
+    created_at: Instant,
+    starts_at: Instant,
+    ends_at: Instant,
+    status: PlanStatus,
+    model_version: Type.String(),
+    currency: Type.String(),
+    costs: Type.Object({
+        plan: PlanCost,
+        baseline: PlanCost,
+    }),
+    decided_at: Type.Union([Instant, Type.Null()]),
+    decided_by: Type.Union([UserId, Type.Null()]),
+}
+export const PlanSummary = Type.Object(planFields)
+export type PlanSummary = Static<typeof PlanSummary>
+
+const PlanForecast = Type.Object({
+    asset_ids: Type.Array(Identifier),
+    model: Type.String({
+        description:
+            "persistence: a mesma hora do último dia; hourly_mean_7d: a média da mesma hora em até 7 dias",
+    }),
+    history_days: Type.Integer(),
+    tested_days: Type.Integer({
+        description: "Dias anteriores em que os modelos foram testados",
+    }),
+    scores: Type.Record(
+        Type.String(),
+        Type.Object({ mae_kw: Type.Number(), rmse_kw: Type.Number() }),
+        { description: "Erro de cada modelo no teste" },
+    ),
+    energy_kwh: Type.Number(),
+})
+export type PlanForecast = Static<typeof PlanForecast>
+
+const PlanInterval = Type.Object({
+    starts_at: Instant,
+    solar_kw: Type.Number(),
+    solar_low_kw: Nullable,
+    solar_high_kw: Nullable,
+    load_kw: Type.Number(),
+    load_low_kw: Nullable,
+    load_high_kw: Nullable,
+    import_price_per_kwh: Type.Number(),
+    export_price_per_kwh: Type.Number(),
+    battery_kw: Type.Number({ description: "Positiva carregando" }),
+    grid_kw: Type.Number({ description: "Positiva importando" }),
+    soc_percent: Type.Number({ description: "No fim do intervalo" }),
+    baseline_battery_kw: Type.Number(),
+    baseline_grid_kw: Type.Number(),
+    baseline_soc_percent: Type.Number(),
+    reason: Type.String({
+        description:
+            "store_solar, store_grid, cover_load, sell_stored, sell_solar, battery_full, save_energy, battery_empty ou balanced",
+    }),
+    constraints: Type.Array(Type.String(), {
+        description:
+            "Limites atingidos: min_soc, max_soc, max_charge, max_discharge, import_limit ou export_limit",
+    }),
+})
+export type PlanInterval = Static<typeof PlanInterval>
+
+export const Plan = Type.Object({
+    ...planFields,
+    inputs: Type.Object({
+        battery: Type.Object({
+            asset_id: Identifier,
+            read_at: Instant,
+            soc_percent: Type.Number(),
+            soh_percent: Type.Number(),
+            capacity_kwh: Type.Number(),
+            min_soc_percent: Type.Number(),
+            max_soc_percent: Type.Number(),
+            max_charge_kw: Type.Number(),
+            max_discharge_kw: Type.Number(),
+            charge_efficiency_percent: Type.Number(),
+            discharge_efficiency_percent: Type.Number(),
+            efficiency_assumed: Type.Boolean({
+                description:
+                    "Falta alguma eficiência no cadastro, e o plano assumiu 95%",
+            }),
+            wear_cost_per_kwh: Type.Number(),
+        }),
+        grid: Type.Object({
+            import_limit_kw: Type.Number(),
+            export_limit_kw: Type.Number(),
+        }),
+        stored_price_per_kwh: Type.Number({
+            description: "Valor de cada kWh que sobra na bateria no fim",
+        }),
+    }),
+    forecasts: Type.Object({ solar: PlanForecast, load: PlanForecast }),
+    intervals: Type.Array(PlanInterval),
+})
+export type Plan = Static<typeof Plan>
+export const PlanList = Type.Object({ items: Type.Array(PlanSummary), next })
+export const PlanPath = Type.Object({
+    organization_id: Identifier,
+    site_id: Identifier,
+    plan_id: PlanId,
+})
+export const PlanSearch = Type.Object(
+    {
+        status: Type.Optional(PlanStatus),
+        decided: Type.Optional(
+            Type.Boolean({
+                description: "Só os que alguém já aprovou ou cancelou",
+            }),
+        ),
+        limit,
+        after: Type.Optional(TimeCursor),
+    },
+    strict,
+)
+export const PlanningCheck = Type.Object({
+    checked_at: Type.Union([Instant, Type.Null()], {
+        description: "null se a instalação ainda não foi verificada",
+    }),
+    problems: Type.Array(Type.String(), {
+        description:
+            "O que impediu o último plano: no_tariff, currency_change, no_solar, no_load, no_battery, multiple_batteries, battery_limits, battery_stale, battery_out_of_range, no_grid, grid_limits, solar_history, load_history ou no_solution",
+    }),
+})
+export type PlanningCheck = Static<typeof PlanningCheck>
+
 export const ServiceHealth = Type.Object({
     service: Type.Union([
         Type.Literal("api"),
@@ -473,6 +639,7 @@ export const ServiceHealth = Type.Object({
         Type.Literal("telemetry-processor"),
         Type.Literal("alert-monitor"),
         Type.Literal("outbox-relay"),
+        Type.Literal("energy-planner"),
     ]),
     status: Type.Union(
         [

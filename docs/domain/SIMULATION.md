@@ -14,7 +14,7 @@ A rede é positiva importando, e a bateria, carregando. Uma leitura descreve o i
 
 ## Estratégia de referência
 
-Autoconsumo: a bateria guarda a sobra solar e cobre a falta; a rede completa até os limites da conexão. Além deles, a geração excedente é cortada e o consumo sem fonte fica sem atendimento. Sem rede, os limites são zero e a instalação opera isolada. Esta é a estratégia com que o otimizador será comparado.
+Autoconsumo: a bateria guarda a sobra solar e cobre a falta; a rede completa até os limites da conexão. Além deles, a geração excedente é cortada e o consumo sem fonte fica sem atendimento. Sem rede, os limites são zero e a instalação opera isolada. Esta é a estratégia com que os [planos de energia](../architecture/SYSTEM_DESIGN.md#planos-de-energia) são comparados.
 
 ## Modelos e hipóteses
 

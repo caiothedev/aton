@@ -34,6 +34,10 @@ export const SERVICES: Record<
         name: "Publicador de eventos",
         purpose: "Publica os eventos dos alertas",
     },
+    "energy-planner": {
+        name: "Planejador de energia",
+        purpose: "Prevê geração e consumo e propõe os planos",
+    },
 }
 
 export const HEALTH_LABEL: Record<ServiceHealth["status"], string> = {

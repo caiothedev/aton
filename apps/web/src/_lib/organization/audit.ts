@@ -3,6 +3,7 @@ import {
     FIELD_INFO,
     type ConfigurationField,
 } from "@/_lib/assets/configuration.ts"
+import { PLAN_STATUS } from "@/_lib/energy/plan.ts"
 import { ROLES } from "./roles.ts"
 import { ASSET_TYPES } from "@/_lib/assets/state.ts"
 
@@ -23,6 +24,10 @@ const VERBS: Record<string, [masculine: string, feminine: string]> = {
 export function auditAction({ action, changes }: AuditEvent): string {
     const [target = "", verb = ""] = action.split(".")
     if (target === "alert") return "Alerta reconhecido"
+    if (action === "plan.updated")
+        return changes.status?.after === "approved"
+            ? "Plano de energia aprovado"
+            : "Plano de energia cancelado"
     if (target === "credential") {
         if (verb === "created") return "Credencial emitida"
         // Emitir de novo depois de revogar limpa a data da revogação.
@@ -55,11 +60,16 @@ const FIELDS: Record<string, string> = {
     revoked_at: "Revogada em",
     acknowledged_at: "Reconhecido em",
     acknowledged_by: "Reconhecido por",
+    status: "Estado",
+    decided_at: "Decidido em",
+    decided_by: "Decidido por",
 }
 
 function valueText(field: string, value: unknown): string {
     if (value === null || value === undefined) return "—"
     if (field === "role") return ROLES[value as keyof typeof ROLES] ?? "—"
+    if (field === "status")
+        return PLAN_STATUS[value as keyof typeof PLAN_STATUS] ?? String(value)
     if (field === "type")
         return ASSET_TYPES[value as keyof typeof ASSET_TYPES] ?? "—"
     if (typeof value === "number") return value.toLocaleString("pt-BR")

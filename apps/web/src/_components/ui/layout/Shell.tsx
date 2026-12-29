@@ -5,6 +5,7 @@ import {
     BatteryMedium,
     Bell,
     Building2,
+    CalendarClock,
     ChartColumn,
     ChevronsUpDown,
     Cpu,
@@ -73,6 +74,12 @@ export function Shell(props: {
                           href: `${sitePath}/alerts`,
                           label: "Alertas",
                           icon: Bell,
+                          primary: true,
+                      },
+                      {
+                          href: `${sitePath}/plans`,
+                          label: "Planos",
+                          icon: CalendarClock,
                           primary: true,
                       },
                   ]

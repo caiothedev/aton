@@ -17,7 +17,7 @@ A bateria hoje segue o autoconsumo, sem olhar a tarifa nem o que vem pela frente
 - Referência: persistência, ou seja, o mesmo valor da mesma hora de ontem.
 - Modelo: média da mesma hora local nos últimos 7 dias. São necessários 3 dias completos; antes disso, vale a referência, a partir de 1 dia.
 - A cada execução, os dois são testados nos dias anteriores, sem ver o futuro. É usado o de menor erro absoluto médio (MAE), para geração e consumo em separado. MAE e RMSE ficam gravados; o MAPE não é usado, porque a geração é zero à noite.
-- A faixa de incerteza vai do percentil 10 ao 90 dos erros desse teste.
+- A faixa de incerteza vai do percentil 10 ao 90 dos erros desse teste, na mesma hora e nas vizinhas. Com os erros do dia inteiro, a noite teria incerteza de geração.
 
 **Otimização**
 
@@ -30,12 +30,20 @@ A bateria hoje segue o autoconsumo, sem olhar a tarifa nem o que vem pela frente
 **Plano**
 
 - É gravado com versão do modelo, dados usados, previsões, custos, restrições ativas e motivo de cada intervalo.
-- Nasce proposto. `owner`, `admin` e `operator` podem aprovar ou cancelar, e isso vai para a auditoria. Um plano novo expira o proposto anterior; o aprovado vale até o fim do horizonte.
+- Nasce proposto. `owner`, `admin` e `operator` podem aprovar ou cancelar, e isso vai para a auditoria. Um plano novo expira o proposto anterior; o aprovado vale até o fim do horizonte, e só pode haver um em vigor por instalação.
 - **Aprovar não envia comando nenhum.** O plano é uma recomendação simulada.
 
 **Cadastro**
 
-- A bateria ganha eficiência de carga, eficiência de descarga e custo de desgaste por kWh, todos opcionais. Sem as eficiências, o plano assume 95% e avisa. Sem o custo, o desgaste é zero.
+- A bateria ganha eficiência de carga, eficiência de descarga e custo de desgaste por kWh, todos opcionais. Sem as eficiências, o plano assume 95% e avisa. Sem o custo, o desgaste é zero. O desgaste é cobrado por kWh descarregado.
+
+## Escolhas da implementação
+
+- Só instalações com uma bateria são planejadas. Com mais de uma, a tela avisa.
+- Uma bateria sem leitura em dia ou fora dos limites de SOC não recebe plano: o ponto de partida seria falso ou já violaria uma restrição.
+- Entre planos de mesmo custo, vale o que usa menos a bateria e age antes. Sem isso, o solver escolheria um qualquer, difícil de explicar.
+- Sem plano, a análise se repete a cada 5 minutos, para quem está completando o cadastro não esperar uma hora.
+- Planos sem decisão são apagados depois de 30 dias. Os decididos ficam.
 
 ## Protótipo
 

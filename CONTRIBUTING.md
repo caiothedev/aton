@@ -49,6 +49,7 @@ The [README](README.md) covers the other commands, the simulator options, and th
 | `apps/desktop`              | Desktop app, in Rust with Tauri; not an npm workspace          |
 | `apps-simulation/simulator` | Device simulator, in Python                                    |
 | `services`                  | Ingestion, processor, alerts, outbox and DLQ replay, in Go     |
+| `services/energy-planner`   | Forecasts and energy plans, in Python                          |
 | `packages/contracts`        | Event schemas and their compatibility examples                 |
 | `infrastructure`            | Database migrations, MQTT, streaming and demo accounts         |
 | `tests`                     | Integration, end-to-end, performance and repository hook tests |

@@ -10,6 +10,7 @@ export interface Config {
         processor: string
         alertMonitor: string
         outboxRelay: string
+        energyPlanner: string
         redpanda: string
     }
     logLevel: string
@@ -42,6 +43,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
             processor: required("PROCESSOR_URL"),
             alertMonitor: required("ALERT_MONITOR_URL"),
             outboxRelay: required("OUTBOX_RELAY_URL"),
+            energyPlanner: required("ENERGY_PLANNER_URL"),
             redpanda: required("REDPANDA_ADMIN_URL"),
         },
         logLevel: env.LOG_LEVEL || "info",

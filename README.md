@@ -6,7 +6,7 @@
 
 Distributed energy platform: it receives telemetry from sites with solar generation, battery, load and grid, then validates it, processes it and stores the history. The data comes from a simulator; **for now, do not use this project to control real equipment.** Wait for the stable (production) release and the safety documentation.
 
-What exists today is the telemetry flow, from device to database; the API, with registration, tariffs, telemetry queries, alerts and real-time updates; and the dashboard, with the overview, the energy pages, alerts, system health and administration:
+What exists today is the telemetry flow, from device to database; the API, with registration, tariffs, telemetry queries, alerts and real-time updates; and the dashboard, with the overview, the energy pages, alerts, energy plans, system health and administration:
 
 ```mermaid
 flowchart LR
@@ -21,6 +21,7 @@ flowchart LR
     A --> T
     E -.->|credentials| T
     T <--> M["alert-monitor<br/>Go"]
+    T <--> L["energy-planner<br/>Python"]
     T --> O["outbox-relay<br/>Go"]
     O -->|alert.events| R
 ```
@@ -71,6 +72,18 @@ If you had already run simulations before this version, take ownership of the or
 ```sh
 npm run organization:adopt org_001 ana
 ```
+
+### Energy plans
+
+Every hour, `energy-planner` forecasts generation and consumption and proposes how to use the battery over the next 24 hours at the lowest cost. The Planos page shows the reason for each step and the comparison with plain self-consumption. **These are simulated recommendations: approving one sends no command.**
+
+The simulator registers neither tariffs nor limits. To see a plan:
+
+1. Keep `npm run simulate -- --live --history-hours 200` running. With 8 days of readings, the forecast measures its own error.
+2. Under Equipamentos, fill in the limits of the battery (10 kWh, SOC from 10% to 95%, 3 kW to charge and to discharge) and of the grid connection (10 kW import, 5 kW export).
+3. Under Organização, open the site and register a tariff.
+
+The plan appears within 5 minutes. If something is missing, the page says what.
 
 ### Simulator
 

@@ -114,6 +114,8 @@ export function FormDialog(props: {
     /** Diz o que acontece: "Cadastrar equipamento". */
     submit: string
     destructive?: boolean
+    /** Texto do botão que fecha sem enviar. */
+    dismiss?: string
     action: (data: FormData) => Promise<void>
     /** No lugar de atualizar a página. */
     onDone?: () => void
@@ -164,7 +166,9 @@ export function FormDialog(props: {
                     {props.children}
                     {failure && <Failure>{failure}</Failure>}
                     <div className={styles.actions}>
-                        <Button onClick={close}>Cancelar</Button>
+                        <Button onClick={close}>
+                            {props.dismiss ?? "Cancelar"}
+                        </Button>
                         <Button
                             type="submit"
                             variant={

@@ -15,6 +15,9 @@ export const operations = (project: string) => `org_ops_${project}`
 export const monitored = (project: string) =>
     `${operations(project)}/site_ops/battery_002`
 
+/** Organização de cada largura com um dia simulado e o cadastro de que um plano precisa. */
+export const planned = (project: string) => `org_plans_${project}`
+
 /** Publica uma leitura como a própria bateria. */
 export async function report(
     username: string,

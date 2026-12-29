@@ -32,12 +32,12 @@ Fastify em `apps/api`, separada do fluxo de telemetria: os dois só dividem o ba
 2. A API valida o token e abre uma transação em nome do usuário.
 3. A rota verifica o papel na organização, e as políticas do banco repetem a verificação.
 
-| Papel      | Ver | Reconhecer alertas | Alterar cadastros | Gerir membros           |
-| ---------- | --- | ------------------ | ----------------- | ----------------------- |
-| `owner`    | Sim | Sim                | Sim               | Todos                   |
-| `admin`    | Sim | Sim                | Sim               | Todos, menos os `owner` |
-| `operator` | Sim | Sim                | Não               | Não                     |
-| `viewer`   | Sim | Não                | Não               | Não                     |
+| Papel      | Ver | Reconhecer alertas e decidir planos | Alterar cadastros | Gerir membros           |
+| ---------- | --- | ----------------------------------- | ----------------- | ----------------------- |
+| `owner`    | Sim | Sim                                 | Sim               | Todos                   |
+| `admin`    | Sim | Sim                                 | Sim               | Todos, menos os `owner` |
+| `operator` | Sim | Sim                                 | Não               | Não                     |
+| `viewer`   | Sim | Não                                 | Não               | Não                     |
 
 Cadastros são organização, instalações, equipamentos, credenciais e tarifas. Só `owner` e `admin` veem a auditoria, que gatilhos no banco gravam na transação de cada mudança; a API não consegue alterá-la nem pulá-la.
 
@@ -117,6 +117,36 @@ O `alert-monitor` compara a cada 5 segundos o estado atual dos equipamentos com 
 
 Cada mudança grava um evento na tabela `outbox`, na mesma transação. O `outbox-relay` os publica em `alert.events`. Com o Redpanda fora do ar, eles esperam no banco. A decisão está no [ADR-013](../decisions/ADR-013-alerts-and-outbox.md).
 
+## Planos de energia
+
+O `energy-planner` calcula, a cada hora, um plano de 24 horas para a bateria de cada instalação, em intervalos de 15 minutos. **É uma recomendação simulada: aprovar não envia comando nenhum.** A decisão está no [ADR-008](../decisions/ADR-008-forecasting-and-optimization.md).
+
+1. Ele lê do banco o cadastro, a tarifa, a última leitura da bateria e até 14 dias de médias por hora.
+2. Prevê geração e consumo, testando os modelos nos dias anteriores e usando o de menor erro.
+3. Calcula o plano de menor custo e, com a mesma previsão, o custo do autoconsumo.
+4. Grava tudo na mesma transação que expira a proposta anterior.
+
+Uma instalação precisa de:
+
+- tarifa em vigor;
+- um inversor ou painel e um consumo, com ao menos um dia completo de leituras;
+- uma bateria, com capacidade, limites de SOC e de potência, e com leitura em dia;
+- uma conexão à rede, com os limites de importação e exportação.
+
+Quando falta algo, `GET /organizations/{id}/sites/{id}/planning` diz o quê, e a análise se repete a cada 5 minutos.
+
+| Estado      | Significado                                                        |
+| ----------- | ------------------------------------------------------------------ |
+| `proposed`  | À espera de uma decisão. Há no máximo um por instalação            |
+| `approved`  | Alguém aprovou. Vale até o fim do prazo, mesmo com propostas novas |
+| `cancelled` | Alguém cancelou, antes ou depois de aprovar                        |
+| `expired`   | Outra proposta o substituiu, ou o prazo dele acabou                |
+
+- Só um plano aprovado pode estar em vigor por instalação. Para trocar, é preciso cancelar o anterior.
+- `owner`, `admin` e `operator` decidem, e isso fica na auditoria. Quem não recebe uma decisão é apagado depois de 30 dias.
+- Um dia é um bloco de 24 horas contado para trás a partir da hora atual. Se falta alguma hora de algum equipamento, o dia inteiro fica fora da previsão.
+- A faixa de incerteza vem dos erros do teste na mesma hora e nas vizinhas.
+
 ## Saúde do sistema
 
 `GET /system/health` diz quais serviços respondem, e a página Saúde do sistema a consulta a cada 10 segundos, só com a aba à vista.
@@ -169,5 +199,8 @@ Leituras até 5 minutos no futuro são aceitas, para tolerar pequenas diferença
 - Redpanda com um nó e replicação 1: não tolera a perda do disco.
 - Uma única instância de ingestão. O processador escala até o número de partições.
 - Mesmo `event_id` com outro `occurred_at` conta como leitura diferente, porque a hypertable exige a coluna de tempo na chave.
+- O planejamento atende instalações com uma só bateria.
+- O custo de um plano vem da previsão. O custo realizado ainda não é comparado com ele.
+- Uma única instância do `energy-planner`: duas calculariam os mesmos planos.
 - Sem tracing, Prometheus ou Grafana; os serviços já expõem `/metrics`.
 - A Saúde do sistema não guarda histórico nem avisa ninguém, e com réplicas do processador verifica só o principal.

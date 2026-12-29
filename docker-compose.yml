@@ -40,6 +40,7 @@ services:
       POSTGRES_MONITOR_PASSWORD: ${POSTGRES_MONITOR_PASSWORD:?rode npm run setup}
       POSTGRES_RELAY_PASSWORD: ${POSTGRES_RELAY_PASSWORD:?rode npm run setup}
       POSTGRES_AUTH_PASSWORD: ${POSTGRES_AUTH_PASSWORD:?rode npm run setup}
+      POSTGRES_PLANNER_PASSWORD: ${POSTGRES_PLANNER_PASSWORD:?rode npm run setup}
     volumes: ["./infrastructure/databases/roles.sh:/roles.sh:ro"]
     depends_on:
       timescaledb: { condition: service_healthy }
@@ -145,6 +146,7 @@ services:
       PROCESSOR_URL: http://telemetry-processor:8080
       ALERT_MONITOR_URL: http://alert-monitor:8080
       OUTBOX_RELAY_URL: http://outbox-relay:8080
+      ENERGY_PLANNER_URL: http://energy-planner:8080
       REDPANDA_ADMIN_URL: http://redpanda:9644
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8080"
@@ -232,6 +234,18 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       create-topics: { condition: service_completed_successfully }
+
+  # Uma instância só: duas calculariam os mesmos planos.
+  energy-planner:
+    <<: *service
+    build: services/energy-planner
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://aton_planner:${POSTGRES_PLANNER_PASSWORD:?rode npm run setup}@timescaledb:5432/aton
+      SCAN_INTERVAL_SECONDS: ${PLANNER_SCAN_INTERVAL_SECONDS:-30}
+      RETRY_INTERVAL_SECONDS: ${PLANNER_RETRY_INTERVAL_SECONDS:-300}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
 
   dlq-replay:
     <<: *service

@@ -37,6 +37,9 @@ export function withStack({ project, logLevel, web = false }, run) {
         // Os testes não esperam os prazos normais dos alertas.
         ALERT_SCAN_INTERVAL: "1s",
         ALERT_RESOLVE_AFTER: "2s",
+        // Nem a próxima tentativa de planejar uma instalação.
+        PLANNER_SCAN_INTERVAL_SECONDS: "1",
+        PLANNER_RETRY_INTERVAL_SECONDS: "2",
         ATON_STACK_PROJECT: project,
         ATON_STACK_ENV_FILE: envFile,
         ATON_STACK_DEVICES_FILE: join(directory, "devices.json"),

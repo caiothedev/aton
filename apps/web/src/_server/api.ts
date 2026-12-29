@@ -10,6 +10,9 @@ import type {
     Me,
     Member,
     Organization,
+    Plan,
+    PlanningCheck,
+    PlanSummary,
     Reading,
     Site,
     SystemHealth,
@@ -130,6 +133,21 @@ export const api = {
         get(`${org(id)}/audit-events?${query({ after })}`) as Promise<
             Page<AuditEvent>
         >,
+    planning: (id: string, siteId: string) =>
+        get(`${site(id, siteId)}/planning`) as Promise<PlanningCheck>,
+    /** Uma página, do mais novo ao mais antigo. */
+    plans: (
+        id: string,
+        siteId: string,
+        search: Record<string, string | undefined>,
+    ) =>
+        get(`${site(id, siteId)}/energy-plans?${query(search)}`) as Promise<
+            Page<PlanSummary>
+        >,
+    plan: (id: string, siteId: string, planId: string) =>
+        get(
+            `${site(id, siteId)}/energy-plans/${encodeURIComponent(planId)}`,
+        ) as Promise<Plan>,
     states: (id: string, siteId: string) =>
         list(`${site(id, siteId)}/state`) as Promise<AssetState[]>,
 }

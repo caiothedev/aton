@@ -116,6 +116,23 @@ As métricas `aton_alerts_last_scan_timestamp_seconds` e `aton_outbox_oldest_mes
 docker compose exec alert-monitor wget -qO- http://127.0.0.1:8080/metrics
 ```
 
+## Instalação sem plano de energia
+
+A página Planos diz o que falta no cadastro ou nas leituras. Se ela não muda por mais de 5 minutos, ou se os planos têm mais de uma hora, o `energy-planner` parou ou está falhando naquela instalação:
+
+```sh
+docker compose logs --tail 50 energy-planner
+docker compose exec timescaledb psql -U aton -d aton -c "SELECT * FROM planning_checks ORDER BY next_check_at"
+```
+
+A mensagem `planning failed` traz a instalação e o erro; as outras instalações continuam. Para refazer a análise de todas agora:
+
+```sh
+docker compose exec timescaledb psql -U aton -d aton -c "UPDATE planning_checks SET next_check_at = now()"
+```
+
+As métricas são `aton_planner_checks_total`, por resultado, `aton_planner_plan_duration_seconds` e `aton_planner_last_scan_timestamp_seconds`.
+
 ## Compressão, agregados ou retenção parados
 
 Rodam como tarefas do próprio banco. Para ver a última execução de cada uma:

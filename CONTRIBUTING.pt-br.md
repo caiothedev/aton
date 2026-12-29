@@ -49,6 +49,7 @@ O [README](README.pt-br.md) traz os outros comandos, as opções do simulador e 
 | `apps/desktop`              | Aplicativo desktop, em Rust com Tauri; não é um workspace do npm   |
 | `apps-simulation/simulator` | Simulador de equipamentos, em Python                               |
 | `services`                  | Ingestão, processador, alertas, outbox e reenvio da DLQ, em Go     |
+| `services/energy-planner`   | Previsão e planos de energia, em Python                            |
 | `packages/contracts`        | Schemas dos eventos e exemplos de compatibilidade                  |
 | `infrastructure`            | Migrações do banco, MQTT, streaming e contas de demonstração       |
 | `tests`                     | Testes de integração, ponta a ponta, desempenho e hooks do projeto |

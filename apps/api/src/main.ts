@@ -38,6 +38,7 @@ const app = await buildApp({
         "telemetry-processor": httpCheck(`${config.services.processor}/readyz`),
         "alert-monitor": httpCheck(`${config.services.alertMonitor}/readyz`),
         "outbox-relay": httpCheck(`${config.services.outboxRelay}/readyz`),
+        "energy-planner": httpCheck(`${config.services.energyPlanner}/readyz`),
     }),
     // Mesmo formato dos serviços em Go.
     logger: {

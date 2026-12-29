@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "lint": "node ../scripts/tool.mjs gofmt -l . && node ../scripts/tool.mjs go vet ./...",
-    "test": "node ../scripts/tool.mjs go test -race ./..."
+    "lint": "node ../scripts/tool.mjs gofmt -l . && node ../scripts/tool.mjs go vet ./... && cd energy-planner && node ../../scripts/tool.mjs uv run --locked ruff check . && node ../../scripts/tool.mjs uv run --locked ruff format --check .",
+    "typecheck": "cd energy-planner && node ../../scripts/tool.mjs uv run --locked mypy",
+    "test": "node ../scripts/tool.mjs go test -race ./... && cd energy-planner && node ../../scripts/tool.mjs uv run --locked pytest"
   }
 }
