@@ -28,7 +28,7 @@ npm run dev:up    # sobe tudo e espera os health checks
 npm run simulate  # publica 24 horas de telemetria
 ```
 
-Abra `http://127.0.0.1:3000` e entre com `ana@example.com` e a `DEMO_PASSWORD` do seu `.env`.
+Abra `http://localhost:3000` e entre com `ana@example.com` e a `DEMO_PASSWORD` do seu `.env`.
 
 Para trabalhar no dashboard com recarga automática, pare antes o container dele, porque os dois usam a mesma porta:
 

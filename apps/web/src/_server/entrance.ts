@@ -15,7 +15,7 @@ export async function entrance(path: string, search: EntranceSearch) {
         typeof return_to === "string" ? return_to : null,
         webUrl,
     )
-    // O cookie precisa nascer no endereço público; localhost, por exemplo, é outro.
+    // O cookie precisa nascer no endereço público; 127.0.0.1, por exemplo, é outro.
     if ((await headers()).get("host") !== webUrl.host)
         redirect(new URL(withReturn(path, returnTo), webUrl).href)
     // Com a API fora do ar, a página ainda abre.

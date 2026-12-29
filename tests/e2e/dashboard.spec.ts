@@ -10,7 +10,7 @@ import {
 } from "./people.js"
 
 /** Endereço do dashboard, a origem que ele aceita. */
-const WEB = `http://127.0.0.1:${process.env.WEB_PORT}`
+const WEB = `http://localhost:${process.env.WEB_PORT}`
 
 const problems: string[] = []
 test.beforeEach(({ page }) => {

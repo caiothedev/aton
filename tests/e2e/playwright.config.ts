@@ -13,7 +13,7 @@ export default defineConfig({
     forbidOnly: Boolean(process.env.CI),
     reporter: "list",
     use: {
-        baseURL: `http://127.0.0.1:${port}`,
+        baseURL: `http://localhost:${port}`,
         locale: "pt-BR",
         trace: "retain-on-failure",
     },

@@ -4,7 +4,7 @@ import { apiPath, isSameOrigin, safeReturnTo } from "@/_server/requests.ts"
 import { SessionEnded, SessionStore, type Tokens } from "@/_server/sessions.ts"
 
 const MINUTE = 60_000
-const web = new URL("http://127.0.0.1:3000")
+const web = new URL("http://localhost:3000")
 
 function store(renew: (session: string) => Promise<Tokens>) {
     const clock = { now: 0 }
@@ -97,7 +97,7 @@ test("um envio sem origem ou de outro site é recusado", () => {
             web,
         )
     expect(from(web.origin)).toBe(true)
-    for (const origin of [undefined, "null", "http://127.0.0.1:3001"])
+    for (const origin of [undefined, "null", "http://localhost:3001"])
         expect(from(origin), String(origin)).toBe(false)
 })
 

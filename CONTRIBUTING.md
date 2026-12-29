@@ -28,7 +28,7 @@ npm run dev:up    # starts everything and waits for the health checks
 npm run simulate  # publishes 24 hours of telemetry
 ```
 
-Open `http://127.0.0.1:3000` and sign in as `ana@example.com`, using the `DEMO_PASSWORD` from your `.env`.
+Open `http://localhost:3000` and sign in as `ana@example.com`, using the `DEMO_PASSWORD` from your `.env`.
 
 To work on the dashboard with live reload, stop its container first, since both use the same port:
 

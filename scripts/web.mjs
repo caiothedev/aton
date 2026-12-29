@@ -18,7 +18,7 @@ await cli(async () => {
                 cwd: join(root, "apps", "web"),
                 env: {
                     ...process.env,
-                    WEB_URL: `http://127.0.0.1:${port}`,
+                    WEB_URL: `http://localhost:${port}`,
                     API_URL: `http://127.0.0.1:${process.env.API_PORT ?? 8000}`,
                 },
                 stdio: "inherit",
