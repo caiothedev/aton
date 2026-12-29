@@ -9,6 +9,7 @@ import {
     type LucideIcon,
 } from "lucide-react"
 import Link from "next/link"
+import type { CSSProperties } from "react"
 import Footer from "@/_components/layout/Footer"
 import { buttonClass } from "@/_components/ui/common/Button.tsx"
 
@@ -100,8 +101,9 @@ const MARQUEE = [
 export function Landing() {
     return (
         <>
-            <main className="mx-auto grid w-full max-w-300 gap-16 md:gap-20 px-4 py-12 md:px-6 lg:px-8 lg:py-16">
-                <div className="min-h-[60dvh] flex flex-col items-center justify-center gap-6 text-center">
+            {/* O conteúdo fica na coluna do meio; a faixa ocupa também as laterais. */}
+            <main className="grid w-full grid-cols-[minmax(16px,1fr)_minmax(0,1136px)_minmax(16px,1fr)] gap-y-16 overflow-x-clip py-12 md:grid-cols-[minmax(24px,1fr)_minmax(0,1136px)_minmax(24px,1fr)] md:gap-y-20 lg:grid-cols-[minmax(32px,1fr)_minmax(0,1136px)_minmax(32px,1fr)] lg:py-16">
+                <div className="col-start-2 min-h-[60dvh] flex flex-col items-center justify-center gap-6 text-center pt-5 lg:pt-10">
                     <h1 className="max-w-[18ch] text-main-title">
                         Veja de onde vem toda a sua energia agora
                     </h1>
@@ -126,11 +128,14 @@ export function Landing() {
                     </div>
                 </div>
                 <Marquee items={MARQUEE} />
-                <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+                <div className="col-start-2 grid gap-12 lg:grid-cols-2 lg:gap-16">
                     <List title="O que você acompanha" items={SOURCES} />
                     <List title="O que vira alerta" items={ALERTS} />
                 </div>
-                <section aria-labelledby="steps" className="grid gap-4">
+                <section
+                    aria-labelledby="steps"
+                    className="col-start-2 grid gap-4"
+                >
                     <h2 id="steps">Do equipamento ao painel</h2>
                     <ol className="m-0 grid list-none gap-6 p-0 md:grid-cols-3">
                         {STEPS.map(({ name, text }, index) => (
@@ -150,7 +155,7 @@ export function Landing() {
                 </section>
                 <section
                     aria-labelledby="cta"
-                    className="flex flex-col items-start gap-6 rounded-panel bg-surface-strong p-6 md:flex-row md:items-center md:justify-between md:gap-12 lg:p-12"
+                    className="col-start-2 flex flex-col items-start gap-6 rounded-panel bg-surface-strong p-6 md:flex-row md:items-center md:justify-between md:gap-12 lg:p-12"
                 >
                     <div className="grid gap-3">
                         <h2
@@ -197,21 +202,38 @@ export function Landing() {
     )
 }
 
-/** Faixa em movimento contínuo, que para com o mouse em cima. */
+/** Quantas vezes a lista se repete na faixa. */
+const MARQUEE_COPIES = 8
+
+/**
+ * Faixa em movimento contínuo, de uma borda à outra da janela, que para com o mouse
+ * em cima. A cada ciclo ela anda uma cópia; as outras precisam cobrir a janela
+ * sozinhas, e a largura mínima garante isso mesmo com o zoom muito reduzido.
+ */
 function Marquee({ items }: { items: string[] }) {
     return (
-        <div className="overflow-hidden border-y border-border py-6 mask-x-from-90% mask-x-to-100% rotate-1">
-            <div className="flex w-max min-w-[200%] animate-marquee hover:[animation-play-state:paused]">
-                {[false, true].map((copy) => (
+        // A margem negativa esconde as pontas, que a inclinação afastaria da borda; o degradê
+        // termina onde a janela começa e tem largura fixa, para ficar só nos cantos.
+        <div className="group col-span-full -mx-4 rotate-1 overflow-hidden border-y border-border py-6 mask-x-from-[calc(100%-56px)] mask-x-to-[calc(100%-16px)] md:mask-x-from-[calc(100%-112px)]">
+            <div
+                className="flex w-max animate-marquee group-hover:[animation-play-state:paused]"
+                style={
+                    {
+                        "--marquee-copies": MARQUEE_COPIES,
+                        minWidth: `${(100 * MARQUEE_COPIES) / (MARQUEE_COPIES - 1)}%`,
+                    } as CSSProperties
+                }
+            >
+                {Array.from({ length: MARQUEE_COPIES }, (_, copy) => (
                     <ul
-                        key={String(copy)}
-                        aria-hidden={copy}
+                        key={copy}
+                        aria-hidden={copy > 0}
                         className="flex flex-1 justify-around"
                     >
                         {items.map((item) => (
                             <li
                                 key={item}
-                                className="flex items-center whitespace-nowrap text-[18px] font-semibold uppercase mx-4"
+                                className="mx-4 flex-none text-[18px]/7 font-semibold whitespace-nowrap uppercase"
                             >
                                 {item}
                             </li>

@@ -63,10 +63,10 @@
 
     --animate-marquee: marquee 40s linear infinite;
 
-    /* A faixa tem duas cópias iguais: ao andar metade, volta ao início sem salto. */
+    /* As cópias da faixa são iguais: ao andar uma, volta ao início sem salto. */
     @keyframes marquee {
         to {
-            transform: translateX(-50%);
+            transform: translateX(calc(-100% / var(--marquee-copies)));
         }
     }
 
@@ -97,7 +97,7 @@
     --space-16: 64px;
 
     /* O cabeçalho comum a todas as páginas, com a borda. */
-    --header-height: 52px;
+    --header-height: 54px;
 
     --duration-fast: 120ms;
     --duration-base: 180ms;

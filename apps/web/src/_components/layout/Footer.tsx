@@ -13,25 +13,25 @@ export default function Footer() {
                     <div className="col-[5/-1] columns-4 gap-0 max-xl:col-[4/-1] max-xl:columns-3 max-lg:col-[1/-1] max-lg:columns-2 max-xs:columns-1">
                         <div className="flex flex-col gap-1.5 break-inside-avoid pb-7">
                             <span>Plataforma</span>
-                            <div className="flex flex-col items-start gap-1">
+                            <ul className="flex flex-col items-start gap-1">
                                 <Link href="/about" className={link}>Sobre</Link>
                                 <Link href="/mcp" className={link}>MCP</Link>
-                            </div>
+                            </ul>
                         </div>
                         <div className="flex flex-col gap-1.5 break-inside-avoid pb-7">
                             <span>Auth</span>
-                            <div className="flex flex-col items-start gap-1">
+                            <ul className="flex flex-col items-start gap-1">
                                 <Link href="/auth/sign-up" className={link}>Registro</Link>
                                 <Link href="/auth/login" className={link}>Login</Link>
-                            </div>
+                            </ul>
                         </div>
                         <div className="flex flex-col gap-1.5 break-inside-avoid pb-7">
                             <span>Legal</span>
-                            <div className="flex flex-col items-start gap-1">
+                            <ul className="flex flex-col items-start gap-1">
                                 <Link href="/terms" className={link}>Termos de Uso</Link>
                                 <Link href="/privacy" className={link}>Política de Privacidade</Link>
                                 <Link href="/help" className={link}>Central de Ajuda</Link>
-                            </div>
+                            </ul>
                         </div>
                     </div>
                     <div className="flex flex-row items-center justify-between gap-2">
