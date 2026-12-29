@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { LinkContent } from "@/_components/ui/common/Busy.tsx"
-import { PageHeader } from "@/_components/ui/layout/Page.tsx"
+import { PageHeader } from "@/_components/layout/Page"
 import page from "@/_components/ui/layout/Page.module.css"
 import { auditAction, auditChanges } from "@/_lib/organization/audit.ts"
 import { siteDateTime } from "@/_lib/shared/format.ts"

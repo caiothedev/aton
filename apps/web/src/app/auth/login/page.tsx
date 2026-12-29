@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { LoginForm } from "@/_components/ui/forms/AccountForms.tsx"
-import { AuthPage } from "@/_components/ui/layout/AuthPage.tsx"
+import { AuthPage } from "@/_components/layout/AuthPage"
 import {
     entrance,
     withReturn,

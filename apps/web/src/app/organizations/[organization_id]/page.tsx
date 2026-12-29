@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { Notice } from "@/_components/ui/layout/Notice.tsx"
+import { Notice } from "@/_components/layout/Notice"
 import { api } from "@/_server/api.ts"
 
 export default async function OrganizationPage(props: {

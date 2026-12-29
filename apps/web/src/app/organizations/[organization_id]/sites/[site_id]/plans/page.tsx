@@ -13,7 +13,7 @@ import {
     PageHeader,
     SimulatedLabel,
     Table,
-} from "@/_components/ui/layout/Page.tsx"
+} from "@/_components/layout/Page"
 import page from "@/_components/ui/layout/Page.module.css"
 import {
     forecastText,

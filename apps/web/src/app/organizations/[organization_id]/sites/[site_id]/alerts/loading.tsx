@@ -1,1 +1,1 @@
-export { AlertsPageSkeleton as default } from "@/_components/ui/layout/Skeleton.tsx"
+export { AlertsPageSkeleton as default } from "@/_components/layout/Skeleton"

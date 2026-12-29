@@ -5,7 +5,7 @@ import {
 } from "@/_components/ui/forms/AssetForms.tsx"
 import { Details } from "@/_components/ui/common/Details.tsx"
 import { Clock } from "@/_components/ui/common/Now.tsx"
-import { PageHeader, SimulatedLabel } from "@/_components/ui/layout/Page.tsx"
+import { PageHeader, SimulatedLabel } from "@/_components/layout/Page"
 import page from "@/_components/ui/layout/Page.module.css"
 import {
     Activity,

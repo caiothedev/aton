@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
 import { connection } from "next/server"
 import type { ReactNode } from "react"
-import Header from "@/_components/Header.tsx"
+import Header from "@/_components/layout/Header"
 import { config } from "@/_server/config.ts"
 import "./globals.css"
 

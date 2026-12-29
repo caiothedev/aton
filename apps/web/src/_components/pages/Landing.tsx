@@ -9,9 +9,8 @@ import {
     type LucideIcon,
 } from "lucide-react"
 import Link from "next/link"
-import Footer from "@/_components/Footer.tsx"
+import Footer from "@/_components/layout/Footer"
 import { buttonClass } from "@/_components/ui/common/Button.tsx"
-import { FlowExample } from "./FlowExample.tsx"
 
 interface Item {
     name: string
@@ -91,43 +90,34 @@ export function Landing() {
     return (
         <>
             <main className="mx-auto grid w-full max-w-300 gap-16 px-4 py-12 md:px-6 lg:px-8 lg:py-16">
-                <div className="grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
-                    <div className="grid justify-items-start gap-6">
-                        <h1 className="max-w-[14ch] text-display text-balance">
-                            Veja de onde vem a sua energia agora
-                        </h1>
-                        <p className="max-w-[48ch] text-[16px]/6 text-text-secondary">
-                            O Aton reúne geração solar, bateria, rede elétrica e
-                            consumo de cada instalação em um só painel, e avisa
-                            quando algo sai do normal.
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                            <Link
-                                href="/auth/sign-up"
-                                className={buttonClass("primary")}
-                            >
-                                Criar conta
-                            </Link>
-                            <Link
-                                href="/auth/login"
-                                className={buttonClass("secondary")}
-                            >
-                                Entrar
-                            </Link>
-                        </div>
-                        <p className="max-w-[48ch] text-text-secondary">
-                            Para ver uma instalação, um administrador da
-                            organização precisa incluir você.
-                        </p>
+                <div className="flex flex-col items-center justify-center gap-6 text-center">
+                    <h1 className="max-w-[18ch] text-main-title">
+                        Veja de onde vem toda a sua energia agora
+                    </h1>
+                    <p className="max-w-[52ch] text-[16px]/6 text-text-secondary">
+                        O Aton reúne geração solar, bateria, rede elétrica e
+                        consumo de cada instalação em um só painel, e avisa
+                        quando algo sai do normal.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                        <Link
+                            href="/auth/sign-up"
+                            className={buttonClass("primary")}
+                        >
+                            Criar conta
+                        </Link>
+                        <Link
+                            href="/auth/login"
+                            className={buttonClass("secondary")}
+                        >
+                            Entrar
+                        </Link>
                     </div>
-                    <FlowExample />
                 </div>
-
                 <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
                     <List title="O que você acompanha" items={SOURCES} />
                     <List title="O que vira alerta" items={ALERTS} />
                 </div>
-
                 <section aria-labelledby="steps" className="grid gap-4">
                     <h2 id="steps">Do equipamento ao painel</h2>
                     <ol className="m-0 grid list-none gap-6 p-0 md:grid-cols-3">
@@ -145,6 +135,9 @@ export function Landing() {
                             </li>
                         ))}
                     </ol>
+                </section>
+                <section aria-labelledby="cta">
+
                 </section>
             </main>
             <Footer />

@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Notice } from "@/_components/ui/layout/Notice.tsx"
+import { Notice } from "@/_components/layout/Notice"
 import { Clock } from "@/_components/ui/common/Now.tsx"
 import { Overview } from "@/_components/ui/monitoring/Overview.tsx"
 import { canAcknowledge } from "@/_lib/organization/roles.ts"

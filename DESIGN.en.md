@@ -65,15 +65,16 @@ Consumption uses the brand ink because it is the reference the other sources are
 
 Single typeface: [Inter](https://fonts.google.com/specimen/Inter), weights 400, 500 and 600. In Next.js, load it with `next/font/google`; on desktop and mobile, bundle the font with the app.
 
-| Style     | Size / line height | Weight | Tracking | Use                                    |
-| --------- | ------------------ | ------ | -------- | -------------------------------------- |
-| `display` | 40 / 44            | 600    | -0.02em  | Main metric or page title, one at most |
-| `metric`  | 28 / 32            | 600    | -0.02em  | Other metrics                          |
-| `title`   | 24 / 32            | 600    | -0.015em | Page title                             |
-| `heading` | 16 / 24            | 600    | -0.005em | Section or panel title                 |
-| `body`    | 14 / 20            | 400    | 0        | Default text, tables, inputs           |
-| `label`   | 14 / 20            | 500    | 0        | Buttons, navigation, field labels      |
-| `caption` | 12 / 16            | 400    | 0        | Units, timestamps, axes                |
+| Style        | Size / line height | Weight | Tracking | Use                                    |
+| ------------ | ------------------ | ------ | -------- | -------------------------------------- |
+| `main-title` | 48 / 52            | 600    | -0.02em  | Main metric or page title, one at most |
+| `display`    | 40 / 44            | 600    | -0.02em  | Main metric or page title, one at most |
+| `metric`     | 28 / 32            | 600    | -0.02em  | Other metrics                          |
+| `title`      | 24 / 32            | 600    | -0.015em | Page title                             |
+| `heading`    | 16 / 24            | 600    | -0.005em | Section or panel title                 |
+| `body`       | 14 / 20            | 400    | 0        | Default text, tables, inputs           |
+| `label`      | 14 / 20            | 500    | 0        | Buttons, navigation, field labels      |
+| `caption`    | 12 / 16            | 400    | 0        | Units, timestamps, axes                |
 
 - 12 px is the minimum size.
 - On touch screens, inputs use 16 px, so that iOS does not zoom in.
@@ -155,10 +156,6 @@ Control height: 36 px with a mouse, 44 px on touch. Every interactive element ha
 | Destructive | Critical background, white text          | Confirming an irreversible action |
 
 The text says what will happen: "Aprovar plano" (Approve plan), not "Confirmar" (Confirm). While submitting, the button keeps its width, replaces the text with a spinner and blocks further clicks.
-
-### Links and selection
-
-Links in text use ink with an underline. The active navigation item uses a `surface-strong` background and weight 500.
 
 ### Fields
 
@@ -346,6 +343,10 @@ Source of truth for the code. Components use tokens, never loose values. They li
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
 
+    --text-main-title: 48px;
+    --text-main-title--line-height: 52px;
+    --text-main-title--letter-spacing: -0.02em;
+    --text-main-title--font-weight: 600;
     --text-display: 40px;
     --text-display--line-height: 44px;
     --text-display--letter-spacing: -0.02em;

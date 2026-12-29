@@ -1,1 +1,1 @@
-export { OverviewSkeleton as default } from "@/_components/ui/layout/Skeleton.tsx"
+export { OverviewSkeleton as default } from "@/_components/layout/Skeleton"

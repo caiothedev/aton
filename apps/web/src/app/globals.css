@@ -30,6 +30,10 @@
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
 
+    --text-main-title: 48px;
+    --text-main-title--line-height: 52px;
+    --text-main-title--letter-spacing: -0.02em;
+    --text-main-title--font-weight: 600;
     --text-display: 40px;
     --text-display--line-height: 44px;
     --text-display--letter-spacing: -0.02em;
@@ -109,6 +113,10 @@
     *::before,
     *::after {
         box-sizing: border-box;
+    }
+
+    buttons {
+        text-decoration: none;
     }
 
     body,

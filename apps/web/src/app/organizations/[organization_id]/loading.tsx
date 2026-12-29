@@ -1,1 +1,1 @@
-export { ListSkeleton as default } from "@/_components/ui/layout/Skeleton.tsx"
+export { ListSkeleton as default } from "@/_components/layout/Skeleton"

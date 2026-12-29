@@ -63,15 +63,16 @@ O consumo usa a tinta da marca porque é a referência com que as demais fontes 
 
 Fonte única: [Inter](https://fonts.google.com/specimen/Inter), pesos 400, 500 e 600. No Next.js, carregue com `next/font/google`; no desktop e no mobile, empacote a fonte com o aplicativo.
 
-| Estilo    | Tamanho / linha | Peso | Tracking | Uso                                       |
-| --------- | --------------- | ---- | -------- | ----------------------------------------- |
-| `display` | 40 / 44         | 600  | -0,02em  | Indicador ou título principal, no máx. um |
-| `metric`  | 28 / 32         | 600  | -0,02em  | Demais indicadores                        |
-| `title`   | 24 / 32         | 600  | -0,015em | Título da página                          |
-| `heading` | 16 / 24         | 600  | -0,005em | Título de seção ou painel                 |
-| `body`    | 14 / 20         | 400  | 0        | Texto padrão, tabelas, inputs             |
-| `label`   | 14 / 20         | 500  | 0        | Botões, navegação, rótulos de campo       |
-| `caption` | 12 / 16         | 400  | 0        | Unidades, timestamps, eixos               |
+| Estilo       | Tamanho / linha | Peso | Tracking | Uso                                       |
+| ------------ | --------------- | ---- | -------- | ----------------------------------------- |
+| `main-title` | 48 / 52         | 600  | -0,02em  | Indicador ou título principal, no máx. um |
+| `display`    | 40 / 44         | 600  | -0,02em  | Indicador ou título principal, no máx. um |
+| `metric`     | 28 / 32         | 600  | -0,02em  | Demais indicadores                        |
+| `title`      | 24 / 32         | 600  | -0,015em | Título da página                          |
+| `heading`    | 16 / 24         | 600  | -0,005em | Título de seção ou painel                 |
+| `body`       | 14 / 20         | 400  | 0        | Texto padrão, tabelas, inputs             |
+| `label`      | 14 / 20         | 500  | 0        | Botões, navegação, rótulos de campo       |
+| `caption`    | 12 / 16         | 400  | 0        | Unidades, timestamps, eixos               |
 
 - 12 px é o tamanho mínimo.
 - Em telas de toque, inputs usam 16 px, para o iOS não aplicar zoom.
@@ -342,6 +343,10 @@ Fonte de verdade para o código. Componentes usam tokens, nunca valores soltos. 
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
 
+    --text-main-title: 48px;
+    --text-main-title--line-height: 52px;
+    --text-main-title--letter-spacing: -0.02em;
+    --text-main-title--font-weight: 600;
     --text-display: 40px;
     --text-display--line-height: 44px;
     --text-display--letter-spacing: -0.02em;

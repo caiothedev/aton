@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useTransition } from "react"
 import { Button } from "@/_components/ui/common/Button.tsx"
-import { Notice } from "@/_components/ui/layout/Notice.tsx"
+import { Notice } from "@/_components/layout/Notice"
 
 export default function ErrorPage({ reset }: { reset: () => void }) {
     const router = useRouter()

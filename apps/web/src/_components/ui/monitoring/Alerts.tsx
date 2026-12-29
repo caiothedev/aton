@@ -17,7 +17,7 @@ import {
 import { elapsed, siteDateTime } from "@/_lib/shared/format.ts"
 import { Button } from "@/_components/ui/common/Button.tsx"
 import { useNow } from "@/_components/ui/common/Now.tsx"
-import { AlertsSkeleton } from "@/_components/ui/layout/Skeleton.tsx"
+import { AlertsSkeleton } from "@/_components/layout/Skeleton"
 
 const ICONS: Record<Alert["severity"], LucideIcon> = {
     critical: OctagonAlert,
