@@ -239,14 +239,32 @@ function PlatformMenu({ pathname }: { pathname: string }) {
                     ))}
                 </ul>
                 <div className="flex flex-row gap-2 items-center justify-between border-t border-border pt-2">
-                    <p className="p-2">Explore o melhor do <span className="font-medium">nosso produto!</span></p>
-                    <Link href="/download" className="flex flex-row gap-2 items-center no-underline rounded-control p-2 transition-[background] duration-(--duration-fast) hover:bg-surface aria-[current]:bg-surface-strong">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <p className="p-2">
+                        Explore o melhor do{" "}
+                        <span className="font-medium">nosso produto!</span>
+                    </p>
+                    <Link
+                        href="/download"
+                        className="flex flex-row gap-2 items-center no-underline rounded-control p-2 transition-[background] duration-(--duration-fast) hover:bg-surface aria-[current]:bg-surface-strong"
+                    >
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
                             <rect width="20" height="14" x="2" y="3" rx="2" />
                             <line x1="8" x2="16" y1="21" y2="21" />
                             <line x1="12" x2="12" y1="17" y2="21" />
                         </svg>
-                        <p>Baixe nossa <span className="font-medium">versão de PC</span></p>
+                        <p>
+                            Baixe nossa{" "}
+                            <span className="font-medium">versão de PC</span>
+                        </p>
                     </Link>
                 </div>
             </div>

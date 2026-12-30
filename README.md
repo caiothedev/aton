@@ -1,8 +1,11 @@
 # ATON - ᴇɴ
 
 <p align="center">
-    <img src="./docs/screenshots/readme-cover.jpg" width="220px">
+    <a href="https://caiothedev/works/aton">
+        <img src="./docs/assets/readme-cover.jpg" width="1500" alt="Aton cover" />
+    </a>
 </p>
+
 
 Distributed energy platform: it receives telemetry from sites with solar generation, battery, load and grid, then validates it, processes it and stores the history. The data comes from a simulator; **for now, do not use this project to control real equipment.** Wait for the stable (production) release and the safety documentation.
 

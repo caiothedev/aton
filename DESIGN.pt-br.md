@@ -65,7 +65,7 @@ Fonte única: [Inter](https://fonts.google.com/specimen/Inter), pesos 400, 500 e
 
 | Estilo       | Tamanho / linha | Peso | Tracking | Uso                                       |
 | ------------ | --------------- | ---- | -------- | ----------------------------------------- |
-| `main-title` | 48 / 52         | 600  | -0,02em  | Indicador ou título principal, no máx. um |
+| `main-title` | 32–48 / 1,1     | 600  | -0,02em  | Indicador ou título principal, no máx. um |
 | `display`    | 40 / 44         | 600  | -0,02em  | Indicador ou título principal, no máx. um |
 | `metric`     | 28 / 32         | 600  | -0,02em  | Demais indicadores                        |
 | `title`      | 24 / 32         | 600  | -0,015em | Título da página                          |
@@ -343,8 +343,8 @@ Fonte de verdade para o código. Componentes usam tokens, nunca valores soltos. 
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
 
-    --text-main-title: 48px;
-    --text-main-title--line-height: 52px;
+    --text-main-title: clamp(2rem, 1.42rem + 2.47vw, 3rem);
+    --text-main-title--line-height: 1.1;
     --text-main-title--letter-spacing: -0.02em;
     --text-main-title--font-weight: 600;
     --text-display: 40px;

@@ -16,7 +16,7 @@ import {
 import { elapsed } from "@/_lib/shared/format.ts"
 import { useNow } from "@/_components/ui/common/Now.tsx"
 import { PageHeader, Table } from "@/_components/layout/Page"
-import page from "@/_components/ui/layout/Page.module.css"
+import page from "@/_components/layout/Page.module.css"
 
 const REFRESH_MS = 10_000
 const TIMEOUT_MS = 15_000

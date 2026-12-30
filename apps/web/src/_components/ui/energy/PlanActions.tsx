@@ -2,7 +2,7 @@
 
 import type { PlanSummary, Site } from "@aton/api/schemas"
 import { FormDialog } from "@/_components/ui/forms/Form.tsx"
-import page from "@/_components/ui/layout/Page.module.css"
+import page from "@/_components/layout/Page.module.css"
 import { send } from "@/_lib/shared/send.ts"
 
 /** Aprova ou cancela um plano que ainda aceita uma decisão. */

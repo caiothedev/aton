@@ -1,5 +1,3 @@
 export default function Logo() {
-    return (
-        <span>Aton</span>
-    )
+    return <span>Aton</span>
 }

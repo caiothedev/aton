@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import styles from "@/_components/ui/layout/Page.module.css"
+import styles from "@/_components/layout/Page.module.css"
 
 /** Pares de rótulo e valor. */
 export const Details = (props: { items: [string, ReactNode][] }) => (

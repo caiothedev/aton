@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { Details } from "@/_components/ui/common/Details.tsx"
 import { EditSite } from "@/_components/ui/forms/OrganizationForms.tsx"
 import { PageHeader } from "@/_components/layout/Page"
-import page from "@/_components/ui/layout/Page.module.css"
+import page from "@/_components/layout/Page.module.css"
 import {
     DeleteTariff,
     TariffDialog,

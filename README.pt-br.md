@@ -1,7 +1,9 @@
 # ATON - ᴘᴛ
 
 <p align="center">
-    <img src="./docs/screenshots/readme-cover.jpg" width="220px">
+    <a href="https://caiothedev/works/aton">
+        <img src="./docs/assets/readme-cover.jpg" width="1500" alt="Aton cover" />
+    </a>
 </p>
 
 Plataforma distribuída de energia: recebe telemetria de instalações com geração solar, bateria, consumo e rede, valida, processa e guarda o histórico. Os dados vêm de um simulador; **por enquanto, não use este projeto para controlar equipamentos reais,** espere a versão de estável (produção) e a documentação de segurança.

@@ -7,7 +7,7 @@ import { Alerts } from "./Alerts.tsx"
 import { BatteryStatus } from "./Battery.tsx"
 import { EnergyFlow } from "./Flow.tsx"
 import { PageHeader, SimulatedLabel } from "@/_components/layout/Page.tsx"
-import page from "@/_components/ui/layout/Page.module.css"
+import page from "@/_components/layout/Page.module.css"
 import { Activity, Freshness } from "./Reading.tsx"
 import { ConnectionBanner, useSiteFeed } from "./SiteFeed.tsx"
 

@@ -9,12 +9,8 @@ import { Note, Section, Stats } from "@/_components/ui/energy/Energy.tsx"
 import energy from "@/_components/ui/energy/Energy.module.css"
 import { Filters } from "@/_components/ui/energy/Filters.tsx"
 import { PlanActions } from "@/_components/ui/energy/PlanActions.tsx"
-import {
-    PageHeader,
-    SimulatedLabel,
-    Table,
-} from "@/_components/layout/Page"
-import page from "@/_components/ui/layout/Page.module.css"
+import { PageHeader, SimulatedLabel, Table } from "@/_components/layout/Page"
+import page from "@/_components/layout/Page.module.css"
 import {
     forecastText,
     INTERVAL_MS,

@@ -16,7 +16,7 @@ import { PeriodButton } from "./PeriodButton.tsx"
 import { LinkContent } from "@/_components/ui/common/Busy.tsx"
 import { Clock } from "@/_components/ui/common/Now.tsx"
 import { PageHeader, SimulatedLabel } from "@/_components/layout/Page.tsx"
-import page from "@/_components/ui/layout/Page.module.css"
+import page from "@/_components/layout/Page.module.css"
 import { Freshness, Missing } from "@/_components/ui/monitoring/Reading.tsx"
 
 const NAMES: Record<PeriodKind, string> = {

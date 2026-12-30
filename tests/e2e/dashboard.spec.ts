@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright"
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 import {
     menuLink,
     navigation,
@@ -11,6 +11,10 @@ import {
 
 /** Endereço do dashboard, a origem que ele aceita. */
 const WEB = `http://localhost:${process.env.WEB_PORT}`
+
+/** O link do topo da página inicial, que o cabeçalho e o fim dela repetem. */
+const callToAction = (page: Page, name: string) =>
+    page.getByRole("main").getByRole("link", { name }).first()
 
 const problems: string[] = []
 test.beforeEach(({ page }) => {
@@ -275,7 +279,7 @@ test.describe("sessão", () => {
         const email = `${crypto.randomUUID()}@example.com`
         const create = async () => {
             await page.goto("/")
-            await page.getByRole("link", { name: "Criar conta" }).click()
+            await callToAction(page, "Criar conta").click()
             await page.getByLabel("Nome").fill("Davi")
             await page.getByLabel("E-mail").fill(email)
             await page.getByLabel("Senha").fill("uma senha bem longa")
@@ -337,8 +341,8 @@ test("a página inicial apresenta o produto e leva ao painel quem já entrou", a
 }) => {
     await page.goto("/")
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
-    await page.getByRole("button", { name: "Inversor sem dados" }).click()
-    await expect(page.getByText("Geração solar: Sem dados")).toBeAttached()
+    for (const name of ["O que você acompanha", "O que vira alerta"])
+        await expect(page.getByRole("heading", { name })).toBeVisible()
     const { violations } = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
         .analyze()
@@ -348,7 +352,7 @@ test("a página inicial apresenta o produto e leva ao painel quem já entrou", a
     )
     expect(overflow).toBeLessThanOrEqual(0)
 
-    await page.getByRole("link", { name: "Entrar" }).click()
+    await callToAction(page, "Entrar").click()
     await submitLogin(page, "ana")
     await expect(page).toHaveURL(SITE)
     await page.goto("/")

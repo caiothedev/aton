@@ -6,7 +6,7 @@ import {
 import { Details } from "@/_components/ui/common/Details.tsx"
 import { Clock } from "@/_components/ui/common/Now.tsx"
 import { PageHeader, SimulatedLabel } from "@/_components/layout/Page"
-import page from "@/_components/ui/layout/Page.module.css"
+import page from "@/_components/layout/Page.module.css"
 import {
     Activity,
     Freshness,

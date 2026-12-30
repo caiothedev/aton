@@ -13,7 +13,7 @@ import {
     Select,
     textOf,
 } from "./Form.tsx"
-import page from "@/_components/ui/layout/Page.module.css"
+import page from "@/_components/layout/Page.module.css"
 
 const organizationUrl = (id: string) => `/organizations/${id}`
 

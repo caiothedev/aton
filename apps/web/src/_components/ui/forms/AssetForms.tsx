@@ -23,7 +23,7 @@ import {
     textOf,
 } from "./Form.tsx"
 import styles from "./Form.module.css"
-import page from "@/_components/ui/layout/Page.module.css"
+import page from "@/_components/layout/Page.module.css"
 
 type AssetType = Asset["type"]
 

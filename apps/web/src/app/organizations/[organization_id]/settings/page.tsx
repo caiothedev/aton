@@ -8,7 +8,7 @@ import {
     RenameOrganization,
 } from "@/_components/ui/forms/OrganizationForms.tsx"
 import { PageHeader, Table } from "@/_components/layout/Page"
-import styles from "@/_components/ui/layout/Page.module.css"
+import styles from "@/_components/layout/Page.module.css"
 import { canManage, ROLES } from "@/_lib/organization/roles.ts"
 import { api } from "@/_server/api.ts"
 
