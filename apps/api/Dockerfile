@@ -1,11 +1,11 @@
 # Contexto de build: raiz do repositório.
-FROM node:24.24.0-alpine3.25 AS dependencies
+FROM node:26.15.1-alpine3.25 AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 RUN npm ci --omit=dev --workspace @aton/api --include-workspace-root=false --ignore-scripts --no-audit --no-fund
 
-FROM node:24.24.0-alpine3.25
+FROM node:26.15.1-alpine3.25
 ENV NODE_ENV=production
 # Com o banco parado, cada busca pelo nome dele prende uma thread por segundos. Com as
 # 4 padrão, as buscas pelos outros serviços esperariam na fila.
