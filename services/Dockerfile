@@ -12,7 +12,7 @@ COPY services services
 WORKDIR /src/services
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/service ./${SERVICE}
 
-FROM alpine:3.23
+FROM alpine:3.25
 RUN apk upgrade --no-cache
 COPY --from=build /out/service /usr/local/bin/service
 USER 65532:65532
