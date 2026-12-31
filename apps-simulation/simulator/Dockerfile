@@ -6,7 +6,7 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY src src
 RUN uv sync --locked --no-dev --no-editable
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 # O pip não é usado aqui, e as falhas das dependências dele também não.
 RUN pip uninstall -y --root-user-action=ignore pip
 WORKDIR /app
