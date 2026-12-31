@@ -6,6 +6,7 @@ export interface Identity {
     issuer: string
     subject: string
     email: string | null
+    email_verified: boolean
     name: string | null
     /** Quando o token vence, em milissegundos. */
     expires_at: number
@@ -47,6 +48,7 @@ export function tokenVerifier(options: {
                 issuer: options.issuer,
                 subject: payload.sub ?? "",
                 email: text(payload.email),
+                email_verified: payload.email_verified === true,
                 name: text(payload.name),
                 expires_at: (payload.exp ?? 0) * 1000,
             }

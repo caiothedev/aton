@@ -10,6 +10,9 @@ ENV NODE_ENV=production
 # Com o banco parado, cada busca pelo nome dele prende uma thread por segundos. Com as
 # 4 padrão, as buscas pelos outros serviços esperariam na fila.
 ENV UV_THREADPOOL_SIZE=16
+# Correções de segurança do Alpine. O npm não é usado aqui, e as falhas dele também não.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn*
 WORKDIR /app
 COPY --from=dependencies /app/node_modules node_modules
 COPY apps/api/package.json apps/api/

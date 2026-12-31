@@ -1,7 +1,7 @@
 import pg from "pg"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { currentStack } from "../../scripts/lib/stack.mjs"
-import { battery, device, publish } from "./equipment.js"
+import { battery, device, publish, refreshHourly } from "./equipment.js"
 import { signIn, type Person } from "./people.js"
 
 const { read: env, database } = currentStack()
@@ -69,6 +69,8 @@ async function insertHistory(organization: string, days: number) {
             [organization, asset, days],
         )
     }
+    await refreshHourly(db, "load")
+    await refreshHourly(db, "solar")
 }
 
 /** Instalação de Ana com tudo de que um plano precisa. */

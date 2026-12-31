@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -22,6 +23,11 @@ type fakeStore struct {
 	fail   func(call int, readings []reading) error
 	calls  int
 	stored int
+	types  map[string]string
+}
+
+func (s *fakeStore) assetTypes(context.Context, []reading) (map[string]string, error) {
+	return s.types, nil
 }
 
 func (s *fakeStore) insert(_ context.Context, readings []reading) (int, error) {
@@ -45,10 +51,11 @@ func setup(t *testing.T, store store) (*processor, *[]*kgo.Record) {
 	return &processor{
 		schema: schema,
 		store:  store,
-		deadLetter: func(_ context.Context, r *kgo.Record) error {
+		divert: func(_ context.Context, r *kgo.Record) error {
 			*dead = append(*dead, r)
 			return nil
 		},
+		now:     time.Now,
 		log:     slog.New(slog.NewTextHandler(io.Discard, nil)),
 		backoff: func(int) time.Duration { return 0 },
 	}, dead
@@ -97,6 +104,39 @@ func TestInvalidRecordDoesNotBlockTheBatch(t *testing.T) {
 	}
 	if store.stored != 2 || len(*dead) != 1 || string((*dead)[0].Value) != "garbage" {
 		t.Fatalf("stored %d, dead %d", store.stored, len(*dead))
+	}
+}
+
+func TestReadingOfAnotherTypeIsRejected(t *testing.T) {
+	raw := validRecord(t, 0)
+	var event telemetry.Event
+	if err := json.Unmarshal(raw.Value, &event); err != nil {
+		t.Fatal(err)
+	}
+	for registered, stored := range map[string]int{"BATTERY_SYSTEM": 1, "SOLAR_ARRAY": 0, "": 1} {
+		store := &fakeStore{types: map[string]string{event.Key(): registered}}
+		if registered == "" {
+			store.types = nil
+		}
+		p, diverted := setup(t, store)
+		if err := p.process(context.Background(), []*kgo.Record{raw}); err != nil {
+			t.Fatal(err)
+		}
+		if store.stored != stored || len(*diverted) != 1-stored {
+			t.Fatalf("%q: stored %d, diverted %d", registered, store.stored, len(*diverted))
+		}
+		if stored == 1 {
+			continue
+		}
+		var rejection telemetry.Rejection
+		record := (*diverted)[0]
+		if err := json.Unmarshal(record.Value, &rejection); err != nil {
+			t.Fatal(err)
+		}
+		if record.Topic != telemetry.TopicRejected || rejection.Reason != "type_mismatch" ||
+			rejection.Topic != event.Source.Topic {
+			t.Fatalf("%s: %+v", record.Topic, rejection)
+		}
 	}
 }
 

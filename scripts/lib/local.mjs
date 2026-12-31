@@ -23,6 +23,12 @@ export function localRegistry() {
     })
 }
 
+/** A pilha de desenvolvimento, para os comandos que usam o Compose. */
+export function localTarget() {
+    loadLocalEnv()
+    return { compose: [], cwd: root, env: process.env }
+}
+
 export const localApi = () =>
     `http://127.0.0.1:${process.env.API_PORT ?? 8000}/api/v1`
 

@@ -46,7 +46,8 @@ func run(log *slog.Logger) error {
 
 	brokers, errBrokers := platform.RequiredEnv("KAFKA_BROKERS")
 	databaseURL, errDatabase := platform.RequiredEnv("DATABASE_URL")
-	if err := errors.Join(errBrokers, errDatabase); err != nil {
+	tlsConfig, errTLS := platform.TLSConfig()
+	if err := errors.Join(errBrokers, errDatabase, errTLS); err != nil {
 		return err
 	}
 
@@ -62,6 +63,7 @@ func run(log *slog.Logger) error {
 
 	stream, err := kgo.NewClient(
 		kgo.SeedBrokers(strings.Split(brokers, ",")...),
+		kgo.DialTLSConfig(tlsConfig),
 		kgo.ClientID("telemetry-processor"),
 		kgo.ConsumerGroup(consumerGroup),
 		kgo.ConsumeTopics(telemetry.TopicValidated),
@@ -90,10 +92,11 @@ func run(log *slog.Logger) error {
 	p := &processor{
 		schema: schema,
 		store:  &postgresStore{pool: pool},
-		deadLetter: func(ctx context.Context, record *kgo.Record) error {
+		divert: func(ctx context.Context, record *kgo.Record) error {
 			return stream.ProduceSync(ctx, record).FirstErr()
 		},
 		log:     log,
+		now:     time.Now,
 		backoff: exponentialBackoff,
 	}
 	log.Info("consuming", "topic", telemetry.TopicValidated)

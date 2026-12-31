@@ -3,6 +3,7 @@ import { Type } from "typebox"
 import { databaseCode, MANAGERS, page, requireRole } from "./access.ts"
 import type { Database, Query } from "./database.ts"
 import { ApiError, forbidden, notFound } from "./errors.ts"
+import { unverified } from "./invitations.ts"
 import * as schemas from "./schemas.ts"
 import type { Me, Member, Organization } from "./schemas.ts"
 
@@ -33,11 +34,11 @@ export const organizationRoutes: FastifyPluginAsyncTypebox<{
         },
         ({ id, identity }) =>
             database.asUser({ id, identity }, async (query) => {
-                const [me] = await query<Me>(
+                const [me] = await query<Omit<Me, "email_verified">>(
                     "SELECT id, name, email FROM users WHERE id = current_user_id()",
                 )
                 if (!me) throw notFound("Usuário")
-                return me
+                return { ...me, email_verified: identity.email_verified }
             }),
     )
 
@@ -76,6 +77,7 @@ export const organizationRoutes: FastifyPluginAsyncTypebox<{
             },
         },
         async ({ id, identity, body }, reply) => {
+            if (!identity.email_verified) throw unverified()
             const created = await database.asUser(
                 { id, identity },
                 async (query) => {
@@ -164,7 +166,7 @@ export const organizationRoutes: FastifyPluginAsyncTypebox<{
         "/organizations/:organization_id/members/:user_id",
         {
             schema: {
-                summary: "Inclui um usuário ou troca o papel dele",
+                summary: "Inclui um usuário pelo ID ou troca o papel dele",
                 description:
                     "O usuário precisa ter entrado ao menos uma vez e informar o próprio ID, disponível em /me.",
                 params: schemas.MemberPath,

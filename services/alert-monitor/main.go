@@ -43,7 +43,8 @@ func run(log *slog.Logger) error {
 	databaseURL, errDatabase := platform.RequiredEnv("DATABASE_URL")
 	interval, errInterval := duration("SCAN_INTERVAL", "5s")
 	resolveAfter, errResolve := duration("RESOLVE_AFTER", "60s")
-	if err := errors.Join(errBrokers, errDatabase, errInterval, errResolve); err != nil {
+	tlsConfig, errTLS := platform.TLSConfig()
+	if err := errors.Join(errBrokers, errDatabase, errInterval, errResolve, errTLS); err != nil {
 		return err
 	}
 
@@ -54,6 +55,7 @@ func run(log *slog.Logger) error {
 	defer pool.Close()
 	stream, err := kgo.NewClient(
 		kgo.SeedBrokers(strings.Split(brokers, ",")...),
+		kgo.DialTLSConfig(tlsConfig),
 		kgo.ClientID("alert-monitor"),
 		kgo.ConsumerGroup(consumerGroup),
 		kgo.ConsumeTopics(telemetry.TopicRejected),

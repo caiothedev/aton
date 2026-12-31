@@ -4,11 +4,19 @@ import type { FastifyError, FastifyReply, FastifyRequest } from "fastify"
 export class ApiError extends Error {
     readonly status: number
     readonly code: string
+    /** Em segundos, para o cliente saber quando tentar de novo. */
+    readonly retryAfter: number | undefined
 
-    constructor(status: number, code: string, message: string) {
+    constructor(
+        status: number,
+        code: string,
+        message: string,
+        retryAfter?: number,
+    ) {
         super(message)
         this.status = status
         this.code = code
+        this.retryAfter = retryAfter
     }
 }
 
@@ -78,6 +86,7 @@ export function handleError(
         message: "Erro interno",
     }
     if (status === 401) reply.header("www-authenticate", "Bearer")
+    if (known?.retryAfter) reply.header("retry-after", known.retryAfter)
     return reply
         .status(status)
         .send({ error: { code, message, request_id: request.id } })

@@ -45,7 +45,7 @@ Qualquer membro pode sair, mas a organização nunca fica sem `owner`. Erros tê
 
 ## Dashboard
 
-O navegador fala só com o servidor do dashboard, que guarda os tokens e usa a API em nome da pessoa. O navegador tem apenas um cookie de sessão. As páginas leem a API no servidor; o que sai do navegador passa por `/api/v1` do dashboard. A decisão está no [ADR-015](../decisions/ADR-015-web-session.md).
+O navegador fala só com o servidor do dashboard, que usa a API em nome da pessoa. O navegador tem apenas um cookie, com a sessão cifrada. As páginas leem a API no servidor; o que sai do navegador passa por `/api/v1` do dashboard. A decisão está no [ADR-015](../decisions/ADR-015-web-session.md).
 
 A Visão geral acompanha o tempo real:
 
@@ -69,7 +69,7 @@ Nas páginas que alteram algo:
 - A senha de um equipamento aparece uma vez, na janela que a emitiu, e não fica na página.
 - Os alertas pendentes chegam em tempo real. O histórico é uma consulta comum, com filtro por severidade.
 - As alterações aparecem no fuso das instalações, ou em UTC se elas tiverem fusos diferentes.
-- Uma pessoa é incluída pelo ID, que ela copia do próprio dashboard: não há convite por e-mail.
+- Uma pessoa entra na organização por um convite enviado ao e-mail dela, ou pelo ID, que ela copia do próprio dashboard. A decisão está no [ADR-019](../decisions/ADR-019-transactional-email.md).
 
 ## Consultas de telemetria
 
@@ -106,7 +106,7 @@ O `alert-monitor` compara a cada 5 segundos o estado atual dos equipamentos com 
 | Regra                      | Severidade | Condição                                                      |
 | -------------------------- | ---------- | ------------------------------------------------------------- |
 | `communication_lost`       | Atenção    | Última leitura mais antiga que `stale_after_seconds`          |
-| `invalid_readings`         | Atenção    | Mensagem recusada pela ingestão nos últimos 10 minutos        |
+| `invalid_readings`         | Atenção    | Mensagem recusada nos últimos 10 minutos                      |
 | `soc_out_of_range`         | Atenção    | SOC fora de `min_soc_percent` e `max_soc_percent`             |
 | `temperature_out_of_range` | Crítica    | Temperatura fora de `min_temperature_c` e `max_temperature_c` |
 
@@ -162,6 +162,30 @@ Quando falta algo, `GET /organizations/{id}/sites/{id}/planning` diz o quê, e a
 - A rota não usa o banco, mas entrar e renovar o acesso usam. Com o banco fora do ar, a página já aberta mostra a falha por até 5 minutos; depois, avisa que não consegue verificar.
 - Latência, filas e _consumer lag_ não aparecem; continuam só nas métricas.
 
+## Limites de uso
+
+| O quê                                          | Limite                                         | Onde é contado |
+| ---------------------------------------------- | ---------------------------------------------- | -------------- |
+| Mensagens de uma conexão de equipamento        | 100 por segundo, com folga de 5.000            | EMQX           |
+| Bytes de uma conexão de equipamento            | 1 MB por segundo                               | EMQX           |
+| Conexões novas                                 | 200 por segundo                                | EMQX           |
+| Requisições de uma pessoa à API                | 1.200 por minuto, em `API_REQUESTS_PER_MINUTE` | Cada instância |
+| Tokens recusados de um endereço                | 300 por minuto                                 | Cada instância |
+| Senhas erradas de uma conta em um endereço     | 10 em 15 minutos                               | Banco          |
+| Senhas erradas de um endereço, ou de uma conta | 100 em 15 minutos                              | Banco          |
+| Contas criadas de um endereço                  | 20 em 15 minutos                               | Banco          |
+| E-mails de senha ou confirmação para uma conta | 5 em 15 minutos                                | Banco          |
+| Convites de uma organização                    | 30 por hora                                    | Banco          |
+
+Um equipamento acima do limite não perde mensagens: o EMQX para de ler, e ele espera. A API responde `429` com `Retry-After`. A decisão está no [ADR-021](../decisions/ADR-021-shared-sessions-and-limits.md).
+
+## Backup e recuperação
+
+- **O que se perde (RPO):** com o backup diário, até 24 horas de cadastros, tarifas, decisões e contas. A telemetria não: a restauração reprocessa os eventos desde o backup, que ficam 7 dias no Redpanda. Se ele também se perder, vale o mesmo limite de 24 horas.
+- **Quanto demora (RTO):** a meta é voltar em 1 hora. Medido em 30/12/2026 com `npm run restore`, em um notebook com Core i7-13620H e Docker Desktop: 36 segundos para 30 mil leituras (22 MB), quase tudo parando e subindo os serviços. O tempo de cópia cresce com a base, e **bases maiores ainda não foram medidas**.
+- Um teste de integração restaura um backup a cada mudança e confere as linhas, o acesso, as permissões e a telemetria posterior.
+- O `.env` não está no backup. Sem a `AUTH_SECRET`, os dados voltam, mas é preciso apagar a chave que assina os tokens.
+
 ## Backpressure
 
 O EMQX mantém até 1.000 mensagens sem confirmação com a ingestão, e esse é o limite do que ela guarda em memória. O restante espera na fila do broker, com até 100.000 mensagens.
@@ -188,14 +212,11 @@ Leituras até 5 minutos no futuro são aceitas, para tolerar pequenas diferença
 - A bateria não informa contador de energia; os agregados dela trazem só a potência.
 - Em fusos com fração de hora, os limites do dia nos agregados têm até 45 minutos de erro, porque os agregados são por hora cheia em UTC.
 - Leituras com mais de 360 dias de atraso não entram nos agregados e são apagadas pela retenção.
-- Um equipamento que envia leituras de outro tipo é aceito, mas a API só mostra as do tipo cadastrado.
 - O descarte de mensagens na fila do EMQX não aparece em nenhuma métrica do projeto.
-- Não há limite de publicação por equipamento.
-- A API só limita tentativas de entrar e de criar conta, não as demais requisições.
-- O dashboard guarda as sessões na memória: reiniciar exige entrar de novo, e só pode haver uma instância.
-- Não há recuperação nem troca de senha, confirmação de e-mail ou segundo fator.
-- Incluir um membro exige o ID dele, que ele vê em `/me`; não há convite por e-mail.
-- MQTT, Kafka, PostgreSQL e API sem TLS. As portas ficam restritas a `127.0.0.1`.
+- Não há segundo fator de autenticação, nem troca de senha ou de e-mail por dentro da conta: só pelo link de "Esqueci a senha".
+- O Redpanda não pede credencial. O TLS impede a escuta, mas qualquer cliente da rede interna lê e publica.
+- Os backups não são cifrados. O que mais está exposto fica no [modelo de ameaças](THREAT_MODEL.md).
+- Contas não podem ser apagadas pela tela.
 - Redpanda com um nó e replicação 1: não tolera a perda do disco.
 - Uma única instância de ingestão. O processador escala até o número de partições.
 - Mesmo `event_id` com outro `occurred_at` conta como leitura diferente, porque a hypertable exige a coluna de tempo na chave.

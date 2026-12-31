@@ -10,10 +10,14 @@ import { assetRoutes } from "./assets.ts"
 import { auditRoutes } from "./audit.ts"
 import type { Broker } from "./broker.ts"
 import type { ChangeFeed } from "./changes.ts"
+import { clientAddress } from "./client.ts"
 import type { Database } from "./database.ts"
+import type { emails, SendEmail } from "./email.ts"
 import { ApiError, handleError } from "./errors.ts"
 import { healthRoutes, type SystemMonitor } from "./health.ts"
 import type { Accounts } from "./identity.ts"
+import { invitationRoutes } from "./invitations.ts"
+import { LocalLimit, type Limits } from "./limits.ts"
 import { observeRequest } from "./metrics.ts"
 import { organizationRoutes } from "./organizations.ts"
 import { planRoutes } from "./plans.ts"
@@ -41,10 +45,20 @@ const exact = validator(false)
 /** Na URL tudo chega como texto. */
 const fromText = validator(true)
 
+const MINUTE_MS = 60_000
+/** Tokens recusados por minuto, de um endereço. */
+const REFUSED_PER_MINUTE = 300
+
 export async function buildApp(options: {
     database: Database
     verify: Verify
     accounts: Accounts
+    limits: Limits
+    sendEmail: SendEmail
+    templates: ReturnType<typeof emails>
+    proxySecret: string
+    /** Por usuário, em cada instância. */
+    requestsPerMinute: number
     broker: Broker
     changes: ChangeFeed
     monitor: SystemMonitor
@@ -97,20 +111,45 @@ export async function buildApp(options: {
     app.get("/api/v1/openapi.json", { schema: { hide: true } }, () =>
         app.swagger(),
     )
+    const clientIp = clientAddress(options.proxySecret)
     await app.register(accountRoutes, {
         prefix: "/api/auth",
         accounts: options.accounts,
+        limits: options.limits,
+        clientIp,
     })
     await app.register(
         async (v1) => {
             // Vale para toda rota registrada aqui dentro, inclusive as futuras.
+            const refused = new LocalLimit(REFUSED_PER_MINUTE, MINUTE_MS)
+            const requests = new LocalLimit(
+                options.requestsPerMinute,
+                MINUTE_MS,
+            )
             v1.addHook("onRequest", async (request) => {
-                request.identity = await options.verify(
-                    request.headers.authorization,
-                )
+                const address = clientIp(request)
+                refused.check(address)
+                try {
+                    request.identity = await options.verify(
+                        request.headers.authorization,
+                    )
+                } catch (error) {
+                    if (error instanceof ApiError && error.status === 401)
+                        refused.count(address)
+                    throw error
+                }
+                requests.check(request.identity.subject)
+                requests.count(request.identity.subject)
             })
             const { database, broker, changes } = options
+            const { limits, sendEmail, templates } = options
             await v1.register(organizationRoutes, { database })
+            await v1.register(invitationRoutes, {
+                database,
+                limits,
+                sendEmail,
+                templates,
+            })
             await v1.register(siteRoutes, { database })
             await v1.register(assetRoutes, { database, broker })
             await v1.register(tariffRoutes, { database })

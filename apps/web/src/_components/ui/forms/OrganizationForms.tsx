@@ -13,9 +13,40 @@ import {
     Select,
     textOf,
 } from "./Form.tsx"
+import type { Variant } from "@/_components/ui/common/Button.tsx"
 import page from "@/_components/layout/Page.module.css"
 
 const organizationUrl = (id: string) => `/organizations/${id}`
+
+/** Quem cria é o proprietário. */
+export function NewOrganization({ variant }: { variant?: Variant }) {
+    const router = useRouter()
+    const created = useRef("")
+    return (
+        <FormDialog
+            open="Criar organização"
+            {...(variant && { openVariant: variant })}
+            title="Criar organização"
+            submit="Criar organização"
+            action={async (data) => {
+                const id = textOf(data, "id")
+                await send("POST", "/organizations", {
+                    id,
+                    name: textOf(data, "name"),
+                })
+                created.current = id
+            }}
+            onDone={() => {
+                router.push(organizationUrl(created.current))
+                // A lista de organizações fica no layout, que não recarrega sozinho.
+                router.refresh()
+            }}
+        >
+            <NameField />
+            <IdentifierField hint="Único em todo o Aton, como fazenda_sol. Faz parte do endereço em que os equipamentos publicam e não muda depois." />
+        </FormDialog>
+    )
+}
 
 export const RenameOrganization = (props: { organization: Organization }) => (
     <FormDialog
@@ -32,20 +63,20 @@ export const RenameOrganization = (props: { organization: Organization }) => (
     </FormDialog>
 )
 
-const roleOptions = (mine: Role) =>
+export const roleOptions = (mine: Role) =>
     grantable(mine).map((role) => [role, ROLES[role]] as const)
 
-const RoleHelp = () => (
+export const RoleHelp = () => (
     <p>
-        Leitores só consultam. Operadores também reconhecem alertas.
-        Administradores cuidam de equipamentos, instalações e membros.
-        Proprietários também gerenciam outros proprietários.
+        Leitores só consultam. Operadores também reconhecem alertas e decidem
+        sobre planos. Administradores cuidam de equipamentos, instalações e
+        membros. Proprietários também gerenciam outros proprietários.
     </p>
 )
 
 export const AddMember = ({ organization }: { organization: Organization }) => (
     <FormDialog
-        open="Incluir membro"
+        open="Incluir pelo ID"
         title="Incluir membro"
         submit="Incluir membro"
         action={async (data) => {

@@ -1,0 +1,62 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Uma falha pode ser descoberta sem nenhuma mudança aqui.
+  schedule:
+    - cron: "0 9 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pelo digest: uma versão republicada com o mesmo nome não entraria aqui.
+  TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+  GITLEAKS: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # O histórico inteiro: um segredo apagado depois continua exposto.
+          fetch-depth: 0
+      # O dono da pasta é outro usuário dentro do container, e o Git a recusaria.
+      - run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" "$GITLEAKS" git /repo --redact --no-banner
+
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # npm, Go, Python e Rust, pelos lockfiles, e os Dockerfiles.
+      - run: >-
+          docker run --rm -v "$PWD:/repo:ro" "$TRIVY" fs /repo
+          --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/setup.mjs
+      - run: docker compose --profile simulation build api web telemetry-processor energy-planner simulator
+      # As de terceiros são atualizadas pelo Dependabot; aqui entram as nossas.
+      - run: |
+          status=0
+          for name in api web telemetry-processor energy-planner simulator; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache "$TRIVY" \
+              image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "aton-$name" || status=1
+          done
+          exit $status

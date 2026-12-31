@@ -5,9 +5,12 @@ import { MAX_AGE_MS, SessionStore } from "./sessions.ts"
 
 export const SESSION_COOKIE = "aton_session"
 
-// Páginas e rotas são compiladas em módulos separados, que precisam da mesma memória.
+// Páginas e rotas são compiladas em módulos separados, que dividem o mesmo cache.
 const shared = globalThis as typeof globalThis & { atonSessions?: SessionStore }
-export const sessions = (shared.atonSessions ??= new SessionStore(renew))
+export const sessions = (shared.atonSessions ??= new SessionStore(
+    renew,
+    () => config().sessionSecret,
+))
 
 const base = () => ({
     httpOnly: true,

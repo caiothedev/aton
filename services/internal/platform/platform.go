@@ -4,6 +4,10 @@ package platform
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -31,6 +35,24 @@ func RequiredEnv(key string) (string, error) {
 	return "", fmt.Errorf("environment variable %s is required", key)
 }
 
+// TLSConfig trusts only the certificate authority in TLS_CA_FILE. Every connection
+// to another service uses it; there is no way to turn the verification off.
+func TLSConfig() (*tls.Config, error) {
+	path, err := RequiredEnv("TLS_CA_FILE")
+	if err != nil {
+		return nil, err
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("TLS_CA_FILE: %w", err)
+	}
+	authorities := x509.NewCertPool()
+	if !authorities.AppendCertsFromPEM(raw) {
+		return nil, fmt.Errorf("TLS_CA_FILE: no certificate in %s", path)
+	}
+	return &tls.Config{RootCAs: authorities, MinVersion: tls.VersionTLS12}, nil
+}
+
 // NewLogger writes JSON logs to stdout at the level given by LOG_LEVEL.
 func NewLogger(service string) (*slog.Logger, error) {
 	var level slog.Level
@@ -41,10 +63,30 @@ func NewLogger(service string) (*slog.Logger, error) {
 	return slog.New(handler).With("service", service, "environment", Env("ENVIRONMENT", "local")), nil
 }
 
-// Serve exposes /healthz, /readyz and /metrics until ctx is cancelled.
+// authorized lets through only requests that carry the token.
+func authorized(token string, next http.Handler) http.Handler {
+	expected := sha256.Sum256([]byte("Bearer " + token))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Hashing first makes the comparison independent of the length.
+		sent := sha256.Sum256([]byte(r.Header.Get("Authorization")))
+		if subtle.ConstantTimeCompare(sent[:], expected[:]) != 1 {
+			w.Header().Set("WWW-Authenticate", "Bearer")
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// Serve exposes /healthz, /readyz and /metrics until ctx is cancelled. The metrics
+// show how the platform is used, so they require METRICS_PASSWORD as a bearer token.
 func Serve(ctx context.Context, addr string, log *slog.Logger, ready func(context.Context) error) error {
+	token, err := RequiredEnv("METRICS_PASSWORD")
+	if err != nil {
+		return err
+	}
 	mux := http.NewServeMux()
-	mux.Handle("GET /metrics", promhttp.Handler())
+	mux.Handle("GET /metrics", authorized(token, promhttp.Handler()))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})

@@ -1,6 +1,9 @@
 # Ambiente local. Todas as portas são publicadas somente em 127.0.0.1.
 name: aton
 
+# Endereço do dashboard no navegador.
+x-web-url: &web-url ${WEB_URL:-http://localhost:${WEB_PORT:-3000}}
+
 x-service: &service
   restart: unless-stopped
   read_only: true
@@ -9,9 +12,41 @@ x-service: &service
   stop_grace_period: 20s
 
 services:
+  # Certificados da comunicação entre os serviços. Detalhes no script.
+  certificates:
+    # Pelo openssl; o Redpanda não roda aqui.
+    image: redpandadata/redpanda:v26.3.2
+    user: "0:0"
+    entrypoint: [/bin/sh, /certificates.sh]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    # Para entregar cada chave ao usuário do serviço dela.
+    cap_add: [CHOWN]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./infrastructure/tls/certificates.sh:/certificates.sh:ro
+      - authority:/authority
+      - ca:/ca
+      - timescaledb-tls:/tls/timescaledb
+      - redpanda-tls:/tls/redpanda
+      - emqx-tls:/tls/emqx
+      - api-tls:/tls/api
+      - https-tls:/tls/https
+
   timescaledb:
     image: timescale/timescaledb:2.32.3-pg17
     restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/tls/server.crt
+      - -c
+      - ssl_key_file=/tls/server.key
+      - -c
+      - hba_file=/etc/aton/pg_hba.conf
     environment:
       POSTGRES_USER: aton
       POSTGRES_DB: aton
@@ -19,6 +54,10 @@ services:
     ports: ["127.0.0.1:${POSTGRES_PORT:-55432}:5432"]
     volumes:
       - timescaledb-data:/var/lib/postgresql/data
+      - timescaledb-tls:/tls:ro
+      - ./infrastructure/databases/pg_hba.conf:/etc/aton/pg_hba.conf:ro
+    depends_on:
+      certificates: { condition: service_completed_successfully }
     healthcheck:
       # Por TCP: o servidor temporário da inicialização só atende no socket.
       test: [CMD, pg_isready, -h, 127.0.0.1, -U, aton, -d, aton]
@@ -34,6 +73,8 @@ services:
       PGUSER: aton
       PGDATABASE: aton
       PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:?rode npm run setup}
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /ca/ca.crt
       POSTGRES_PROCESSOR_PASSWORD: ${POSTGRES_PROCESSOR_PASSWORD:?rode npm run setup}
       POSTGRES_API_PASSWORD: ${POSTGRES_API_PASSWORD:?rode npm run setup}
       POSTGRES_EMQX_PASSWORD: ${POSTGRES_EMQX_PASSWORD:?rode npm run setup}
@@ -41,7 +82,9 @@ services:
       POSTGRES_RELAY_PASSWORD: ${POSTGRES_RELAY_PASSWORD:?rode npm run setup}
       POSTGRES_AUTH_PASSWORD: ${POSTGRES_AUTH_PASSWORD:?rode npm run setup}
       POSTGRES_PLANNER_PASSWORD: ${POSTGRES_PLANNER_PASSWORD:?rode npm run setup}
-    volumes: ["./infrastructure/databases/roles.sh:/roles.sh:ro"]
+    volumes:
+      - ./infrastructure/databases/roles.sh:/roles.sh:ro
+      - ca:/ca:ro
     depends_on:
       timescaledb: { condition: service_healthy }
 
@@ -49,9 +92,11 @@ services:
     image: migrate/migrate:v4.20.1
     command:
       - -path=/migrations
-      - -database=postgres://aton:${POSTGRES_ADMIN_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=disable
+      - -database=postgres://aton:${POSTGRES_ADMIN_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=verify-full&sslrootcert=/ca/ca.crt
       - up
-    volumes: ["./infrastructure/databases/migrations:/migrations:ro"]
+    volumes:
+      - ./infrastructure/databases/migrations:/migrations:ro
+      - ca:/ca:ro
     depends_on:
       database-roles: { condition: service_completed_successfully }
 
@@ -67,8 +112,23 @@ services:
       - --node-id=0
       - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
       - --advertise-kafka-addr=internal://redpanda:9092,external://127.0.0.1:${REDPANDA_PORT:-19092}
+      - --set
+      - 'redpanda.kafka_api_tls=[{"name":"internal","enabled":true,"cert_file":"/tls/server.crt","key_file":"/tls/server.key","require_client_auth":false},{"name":"external","enabled":true,"cert_file":"/tls/server.crt","key_file":"/tls/server.key","require_client_auth":false}]'
+      - --set
+      - 'redpanda.admin_api_tls=[{"enabled":true,"cert_file":"/tls/server.crt","key_file":"/tls/server.key","require_client_auth":false}]'
+    environment: &rpk # Para o rpk, aqui e no create-topics.
+      RPK_BROKERS: redpanda:9092
+      RPK_TLS_ENABLED: "true"
+      RPK_TLS_CA: /tls/ca.crt
+      RPK_ADMIN_HOSTS: redpanda:9644
+      RPK_ADMIN_TLS_ENABLED: "true"
+      RPK_ADMIN_TLS_CA: /tls/ca.crt
     ports: ["127.0.0.1:${REDPANDA_PORT:-19092}:19092"]
-    volumes: ["redpanda-data:/var/lib/redpanda/data"]
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+      - redpanda-tls:/tls:ro
+    depends_on:
+      certificates: { condition: service_completed_successfully }
     healthcheck:
       test: [CMD-SHELL, 'rpk cluster health | grep -Eq "Healthy:.+true"']
       interval: 3s
@@ -78,10 +138,10 @@ services:
   create-topics:
     image: redpandadata/redpanda:v26.3.2
     entrypoint: [/bin/sh, /create-topics.sh]
-    environment:
-      BROKERS: redpanda:9092
+    environment: *rpk
     volumes:
-      ["./infrastructure/streaming/create-topics.sh:/create-topics.sh:ro"]
+      - ./infrastructure/streaming/create-topics.sh:/create-topics.sh:ro
+      - ca:/tls:ro
     depends_on:
       redpanda: { condition: service_healthy }
 
@@ -100,11 +160,12 @@ services:
       - source: emqx-api-keys
         target: /opt/emqx/etc/aton-api-keys
     ports:
-      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+      - "127.0.0.1:${MQTT_PORT:-8883}:8883"
       - "127.0.0.1:${EMQX_DASHBOARD_PORT:-18083}:18083"
     volumes:
       - ./infrastructure/mqtt/base.hocon:/opt/emqx/etc/base.hocon:ro
       - ./infrastructure/mqtt/acl.conf:/opt/emqx/etc/aton-acl.conf:ro
+      - emqx-tls:/tls:ro
     healthcheck:
       test: [CMD, /opt/emqx/bin/emqx, ctl, status]
       interval: 5s
@@ -123,8 +184,11 @@ services:
       PGUSER: aton
       PGDATABASE: aton
       PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:?rode npm run setup}
+      PGSSLMODE: verify-full
+      NODE_EXTRA_CA_CERTS: /ca/ca.crt
       DEMO_PASSWORD: ${DEMO_PASSWORD:?rode npm run setup}
     volumes:
+      - ca:/ca:ro
       # Ao lado da API, para encontrar as dependências dela.
       - ./infrastructure/identity/demo-accounts.mjs:/app/apps/api/demo-accounts.mjs:ro
     depends_on:
@@ -135,10 +199,21 @@ services:
     build: *api-build
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      DATABASE_URL: postgres://aton_api:${POSTGRES_API_PASSWORD:?rode npm run setup}@timescaledb:5432/aton
-      AUTH_DATABASE_URL: postgres://aton_auth:${POSTGRES_AUTH_PASSWORD:?rode npm run setup}@timescaledb:5432/aton
+      DATABASE_URL: postgres://aton_api:${POSTGRES_API_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=verify-full&sslrootcert=/ca/ca.crt
+      AUTH_DATABASE_URL: postgres://aton_auth:${POSTGRES_AUTH_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=verify-full&sslrootcert=/ca/ca.crt
       AUTH_SECRET: ${AUTH_SECRET:?rode npm run setup}
-      EMQX_API_URL: http://emqx:18083
+      WEB_URL: *web-url
+      # Sem a chave, os e-mails só aparecem no log da API.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      RESEND_API_URL: ${RESEND_API_URL:-}
+      API_PROXY_SECRET: ${API_PROXY_SECRET:?rode npm run setup}
+      API_REQUESTS_PER_MINUTE: ${API_REQUESTS_PER_MINUTE:-1200}
+      METRICS_PASSWORD: ${METRICS_PASSWORD:?rode npm run setup}
+      TLS_CERT_FILE: /tls/server.crt
+      TLS_KEY_FILE: /tls/server.key
+      NODE_EXTRA_CA_CERTS: /ca/ca.crt
+      EMQX_API_URL: https://emqx:18083
       EMQX_API_KEY: aton-api
       EMQX_API_SECRET: ${EMQX_API_PASSWORD:?rode npm run setup}
       # Só para a Saúde do sistema: a API sobe e funciona sem eles.
@@ -147,7 +222,10 @@ services:
       ALERT_MONITOR_URL: http://alert-monitor:8080
       OUTBOX_RELAY_URL: http://outbox-relay:8080
       ENERGY_PLANNER_URL: http://energy-planner:8080
-      REDPANDA_ADMIN_URL: http://redpanda:9644
+      REDPANDA_ADMIN_URL: https://redpanda:9644
+    volumes:
+      - api-tls:/tls:ro
+      - ca:/ca:ro
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8080"
       - "127.0.0.1:${API_OPS_PORT:-9103}:9090"
@@ -160,11 +238,42 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     environment:
-      WEB_URL: http://localhost:${WEB_PORT:-3000}
-      API_URL: http://api:8080
+      WEB_URL: *web-url
+      WEB_SESSION_SECRET: ${WEB_SESSION_SECRET:?rode npm run setup}
+      API_PROXY_SECRET: ${API_PROXY_SECRET:?rode npm run setup}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      API_URL: https://api:8443
+      NODE_EXTRA_CA_CERTS: /ca/ca.crt
+    volumes: ["ca:/ca:ro"]
     ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
     depends_on:
       api: { condition: service_healthy }
+
+  # Dashboard em HTTPS. Exige WEB_URL e TRUST_PROXY; veja o .env.example.
+  https:
+    <<: *service
+    profiles: [https]
+    image: caddy:2.11.9-alpine
+    user: "65532:65532"
+    # O binário da imagem pede esta permissão e não abre sem ela, em qualquer porta.
+    cap_add: [NET_BIND_SERVICE]
+    tmpfs: ["/data:uid=65532,mode=700", "/config:uid=65532,mode=700"]
+    volumes:
+      - ./infrastructure/tls/Caddyfile:/etc/caddy/Caddyfile:ro
+      - https-tls:/tls:ro
+    ports: ["127.0.0.1:${HTTPS_PORT:-3443}:8443"]
+    healthcheck:
+      # Pelo nome que está no certificado.
+      test:
+        [
+          CMD-SHELL,
+          "wget -qO /dev/null --no-check-certificate https://127.0.0.1:8443/healthz",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      web: { condition: service_healthy }
 
   telemetry-ingestion:
     <<: *service
@@ -172,12 +281,15 @@ services:
       context: .
       dockerfile: services/Dockerfile
       args: { SERVICE: telemetry-ingestion }
+    volumes: ["ca:/ca:ro"]
     environment:
+      METRICS_PASSWORD: ${METRICS_PASSWORD:?rode npm run setup}
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      MQTT_URL: tcp://emqx:1883
+      MQTT_URL: ssl://emqx:8883
       MQTT_USERNAME: ingestion
       MQTT_PASSWORD: ${MQTT_INGESTION_PASSWORD:?rode npm run setup}
       KAFKA_BROKERS: redpanda:9092
+      TLS_CA_FILE: /ca/ca.crt
     ports: ["127.0.0.1:${INGESTION_HTTP_PORT:-9101}:8080"]
     depends_on:
       emqx: { condition: service_healthy }
@@ -189,10 +301,13 @@ services:
       context: .
       dockerfile: services/Dockerfile
       args: { SERVICE: telemetry-processor }
+    volumes: ["ca:/ca:ro"]
     environment:
+      METRICS_PASSWORD: ${METRICS_PASSWORD:?rode npm run setup}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       KAFKA_BROKERS: redpanda:9092
-      DATABASE_URL: postgres://aton_processor:${POSTGRES_PROCESSOR_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=disable
+      TLS_CA_FILE: /ca/ca.crt
+      DATABASE_URL: postgres://aton_processor:${POSTGRES_PROCESSOR_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=verify-full&sslrootcert=/ca/ca.crt
     ports: ["127.0.0.1:${PROCESSOR_HTTP_PORT:-9102}:8080"]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -211,10 +326,13 @@ services:
       context: .
       dockerfile: services/Dockerfile
       args: { SERVICE: alert-monitor }
+    volumes: ["ca:/ca:ro"]
     environment:
+      METRICS_PASSWORD: ${METRICS_PASSWORD:?rode npm run setup}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       KAFKA_BROKERS: redpanda:9092
-      DATABASE_URL: postgres://aton_monitor:${POSTGRES_MONITOR_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=disable
+      TLS_CA_FILE: /ca/ca.crt
+      DATABASE_URL: postgres://aton_monitor:${POSTGRES_MONITOR_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=verify-full&sslrootcert=/ca/ca.crt
       SCAN_INTERVAL: ${ALERT_SCAN_INTERVAL:-5s}
       RESOLVE_AFTER: ${ALERT_RESOLVE_AFTER:-60s}
     depends_on:
@@ -227,10 +345,13 @@ services:
       context: .
       dockerfile: services/Dockerfile
       args: { SERVICE: outbox-relay }
+    volumes: ["ca:/ca:ro"]
     environment:
+      METRICS_PASSWORD: ${METRICS_PASSWORD:?rode npm run setup}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       KAFKA_BROKERS: redpanda:9092
-      DATABASE_URL: postgres://aton_relay:${POSTGRES_RELAY_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=disable
+      TLS_CA_FILE: /ca/ca.crt
+      DATABASE_URL: postgres://aton_relay:${POSTGRES_RELAY_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=verify-full&sslrootcert=/ca/ca.crt
     depends_on:
       migrate: { condition: service_completed_successfully }
       create-topics: { condition: service_completed_successfully }
@@ -239,13 +360,61 @@ services:
   energy-planner:
     <<: *service
     build: services/energy-planner
+    volumes: ["ca:/ca:ro"]
     environment:
+      METRICS_PASSWORD: ${METRICS_PASSWORD:?rode npm run setup}
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      DATABASE_URL: postgres://aton_planner:${POSTGRES_PLANNER_PASSWORD:?rode npm run setup}@timescaledb:5432/aton
+      DATABASE_URL: postgres://aton_planner:${POSTGRES_PLANNER_PASSWORD:?rode npm run setup}@timescaledb:5432/aton?sslmode=verify-full&sslrootcert=/ca/ca.crt
       SCAN_INTERVAL_SECONDS: ${PLANNER_SCAN_INTERVAL_SECONDS:-30}
       RETRY_INTERVAL_SECONDS: ${PLANNER_RETRY_INTERVAL_SECONDS:-300}
     depends_on:
       migrate: { condition: service_completed_successfully }
+
+  # Um backup por dia em BACKUP_DIR. Também roda avulso, com npm run backup.
+  backup:
+    <<: *service
+    profiles: [backup]
+    image: timescale/timescaledb:2.32.3-pg17
+    user: ${BACKUP_USER:-0:0}
+    entrypoint: [/bin/sh, /backup.sh]
+    command: [daily]
+    environment: &administrator
+      PGHOST: timescaledb
+      PGUSER: aton
+      PGDATABASE: aton
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:?rode npm run setup}
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /ca/ca.crt
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+    volumes:
+      - ./infrastructure/databases/backup.sh:/backup.sh:ro
+      - ca:/ca:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    tmpfs: [/tmp]
+    healthcheck:
+      # A folga cobre a duração do backup e as novas tentativas.
+      test:
+        [CMD-SHELL, "find /backups -name 'aton-*.dump' -mmin -1560 | grep -q ."]
+      interval: 30s
+      timeout: 5s
+      start_period: 10m
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  restore:
+    <<: *service
+    restart: "no"
+    profiles: [tools]
+    image: timescale/timescaledb:2.32.3-pg17
+    user: ${BACKUP_USER:-0:0}
+    entrypoint: [/bin/sh, /restore.sh]
+    environment: *administrator
+    volumes:
+      - ./infrastructure/databases/restore.sh:/restore.sh:ro
+      - ca:/ca:ro
+      - ${BACKUP_DIR:-./backups}:/backups:ro
+    depends_on:
+      database-roles: { condition: service_completed_successfully }
 
   dlq-replay:
     <<: *service
@@ -255,8 +424,10 @@ services:
       context: .
       dockerfile: services/Dockerfile
       args: { SERVICE: dlq-replay }
+    volumes: ["ca:/ca:ro"]
     environment:
       KAFKA_BROKERS: redpanda:9092
+      TLS_CA_FILE: /ca/ca.crt
     depends_on:
       create-topics: { condition: service_completed_successfully }
 
@@ -265,6 +436,8 @@ services:
     build: apps-simulation/simulator
     environment:
       MQTT_HOST: emqx
+      MQTT_CA_FILE: /ca/ca.crt
+    volumes: ["ca:/ca:ro"]
     depends_on:
       telemetry-ingestion: { condition: service_healthy }
 
@@ -275,8 +448,15 @@ configs:
       ingestion,${MQTT_INGESTION_PASSWORD:?rode npm run setup},false
   emqx-api-keys:
     content: |
-      aton-api:${EMQX_API_PASSWORD:?rode npm run setup}:administrator
+      aton-api:${EMQX_API_PASSWORD:?rode npm run setup}:administrator:connections
 
 volumes:
   timescaledb-data:
   redpanda-data:
+  authority:
+  ca:
+  timescaledb-tls:
+  redpanda-tls:
+  emqx-tls:
+  api-tls:
+  https-tls:

@@ -3,6 +3,17 @@ export interface Config {
     opsPort: number
     databaseUrl: string
     auth: { databaseUrl: string; secret: string }
+    /** Endereço público do dashboard, para os links dos e-mails. */
+    webUrl: string
+    /** Sem chave, os e-mails vão para o log. Só no ambiente local. */
+    email: { apiKey: string; from: string; url: string | undefined }
+    /** Prova que é o dashboard quem informa o endereço do usuário. */
+    proxySecret: string
+    /** Libera /metrics. */
+    metricsToken: string
+    requestsPerMinute: number
+    /** Arquivos do HTTPS. Sem eles, a API só atende em HTTP. */
+    tls: { port: number; certFile: string; keyFile: string } | undefined
     broker: { url: string; key: string; secret: string }
     /** Só para a Saúde do sistema; a API não depende deles. */
     services: {
@@ -24,7 +35,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
         if (!value) missing.push(name)
         return value ?? ""
     }
-    const config = {
+    const environment = env.ENVIRONMENT || "local"
+    const config: Config = {
         port: Number(env.PORT || 8080),
         opsPort: Number(env.OPS_PORT || 9090),
         databaseUrl: required("DATABASE_URL"),
@@ -33,6 +45,25 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
             databaseUrl: required("AUTH_DATABASE_URL"),
             secret: required("AUTH_SECRET"),
         },
+        webUrl: required("WEB_URL"),
+        email: {
+            apiKey:
+                environment === "local"
+                    ? (env.RESEND_API_KEY ?? "")
+                    : required("RESEND_API_KEY"),
+            from: env.RESEND_API_KEY ? required("EMAIL_FROM") : "",
+            url: env.RESEND_API_URL || undefined,
+        },
+        proxySecret: required("API_PROXY_SECRET"),
+        metricsToken: required("METRICS_PASSWORD"),
+        requestsPerMinute: Number(env.API_REQUESTS_PER_MINUTE || 1_200),
+        tls: env.TLS_CERT_FILE
+            ? {
+                  port: Number(env.TLS_PORT || 8443),
+                  certFile: env.TLS_CERT_FILE,
+                  keyFile: required("TLS_KEY_FILE"),
+              }
+            : undefined,
         broker: {
             url: required("EMQX_API_URL"),
             key: required("EMQX_API_KEY"),
@@ -47,7 +78,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
             redpanda: required("REDPANDA_ADMIN_URL"),
         },
         logLevel: env.LOG_LEVEL || "info",
-        environment: env.ENVIRONMENT || "local",
+        environment,
     }
     if (missing.length > 0)
         throw new Error(`variáveis obrigatórias: ${missing.join(", ")}`)

@@ -39,11 +39,13 @@ npm run dev:up    # sobe tudo e espera os health checks
 npm run simulate  # publica 24 horas de telemetria
 ```
 
-Abra o dashboard em `http://localhost:3000` e entre com `ana@example.com`. A senha é a `DEMO_PASSWORD` que o setup gerou. Os cenários têm datas passadas, então os equipamentos aparecem como atrasados; com `npm run simulate -- --live`, ficam atuais.
+Abra o dashboard em `http://localhost:3000` e entre com `ana@example.com`. A senha é a `DEMO_PASSWORD` que o setup gerou. A simulação cobre o primeiro dia do mês anterior, então os equipamentos aparecem como atrasados; com `npm run simulate -- --live`, ficam atuais.
 
 Trocar ou revogar no dashboard a credencial de um equipamento simulado deixa a cópia local desatualizada, e o simulador para de conectar. Para voltar, emita outra com `npm run devices rotate org_001/site_sunny_day/battery_001`.
 
 `npm run dev:down` para tudo e mantém os dados. Depois de atualizar o repositório, rode `npm install` e `npm run setup` de novo: ele só acrescenta as senhas e portas que faltarem.
+
+Os e-mails de confirmação, senha e convite só saem com uma chave da [Resend](https://resend.com) no `.env`. Sem ela, o texto deles, com o link, aparece no log da API: `docker compose logs api`.
 
 ### API
 
@@ -89,7 +91,7 @@ O plano aparece em até 5 minutos. Se faltar algo, a página diz o quê.
 
 ### Simulador
 
-A mesma configuração gera sempre as mesmas leituras e os mesmos `event_id`, então repetir a simulação não duplica dados. Opções vão depois de `--`:
+A mesma configuração gera sempre as mesmas leituras e os mesmos `event_id`, então repetir a simulação no mesmo mês não duplica dados. Opções vão depois de `--`:
 
 ```sh
 npm run simulate -- --scenario scenarios/grid-outage.json
@@ -135,19 +137,23 @@ npm run desktop:dev
 | `npm run devices`          | Cadastra, troca ou revoga credenciais de equipamentos |
 | `npm run token`            | Mostra um token de demonstração para testar a API     |
 | `npm run dlq:replay`       | Mostra a DLQ; com `-- -apply`, reenvia o que é válido |
+| `npm run backup`           | Grava um backup do banco em `backups/`                |
+| `npm run restore`          | Restaura um backup; veja o runbook                    |
 | `npm run test:load`        | Mede o pipeline sob carga em uma pilha isolada        |
 
 ## Operação
 
-| Endereço                 | Conteúdo                                            |
-| ------------------------ | --------------------------------------------------- |
-| `http://localhost:3000`  | Dashboard                                           |
-| `http://127.0.0.1:9101`  | Ingestão: `/healthz`, `/readyz` e `/metrics`        |
-| `http://127.0.0.1:9102`  | Processador: `/healthz`, `/readyz` e `/metrics`     |
-| `http://127.0.0.1:9103`  | API: `/healthz`, `/readyz` e `/metrics`             |
-| `http://127.0.0.1:8000`  | API, em `/api/v1`, e login, em `/api/auth`          |
-| `http://127.0.0.1:18083` | Painel do EMQX, usuário `admin` e a senha do `.env` |
-| `127.0.0.1:55432`        | TimescaleDB, usuário `aton`                         |
+| Endereço                  | Conteúdo                                            |
+| ------------------------- | --------------------------------------------------- |
+| `http://localhost:3000`   | Dashboard                                           |
+| `http://127.0.0.1:9101`   | Ingestão: `/healthz`, `/readyz` e `/metrics`        |
+| `http://127.0.0.1:9102`   | Processador: `/healthz`, `/readyz` e `/metrics`     |
+| `http://127.0.0.1:9103`   | API: `/healthz`, `/readyz` e `/metrics`             |
+| `http://127.0.0.1:8000`   | API, em `/api/v1`, e login, em `/api/auth`          |
+| `https://127.0.0.1:18083` | Painel do EMQX, usuário `admin` e a senha do `.env` |
+| `127.0.0.1:55432`         | TimescaleDB, usuário `aton`, só com TLS             |
+
+As métricas pedem a `METRICS_PASSWORD` do `.env` como token. MQTT, Redpanda, TimescaleDB e o painel do EMQX só aceitam TLS, com uma autoridade local; por isso o navegador avisa ao abrir o painel.
 
 Com `LOG_LEVEL=debug` no `.env`, cada evento aparece nos logs dos dois serviços com `event_id` e `correlation_id`. O consumer lag:
 
@@ -161,7 +167,8 @@ docker compose exec redpanda rpk group describe telemetry-processor
 - [Arquitetura, garantias e limitações](docs/architecture/SYSTEM_DESIGN.md)
 - [Contratos de eventos](docs/architecture/EVENT_CONTRACTS.md)
 - [Simulação: modelos, hipóteses e cenários](docs/domain/SIMULATION.md)
-- [Operação](docs/operations/RUNBOOK.md)
+- [Operação: falhas, e-mails, certificados, backup e segredos](docs/operations/RUNBOOK.md)
+- [Modelo de ameaças](docs/architecture/THREAT_MODEL.md) e [como relatar uma falha de segurança](SECURITY.md)
 - [Decisões (ADRs)](docs/decisions/)
 
 by caiothedev<br />

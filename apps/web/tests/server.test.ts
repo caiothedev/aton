@@ -6,9 +6,18 @@ import { SessionEnded, SessionStore, type Tokens } from "@/_server/sessions.ts"
 const MINUTE = 60_000
 const web = new URL("http://localhost:3000")
 
-function store(renew: (session: string) => Promise<Tokens>) {
+const SECRET = "segredo"
+
+function store(renew: (session: string) => Promise<Tokens>, secret = SECRET) {
     const clock = { now: 0 }
-    return { clock, sessions: new SessionStore(renew, () => clock.now) }
+    return {
+        clock,
+        sessions: new SessionStore(
+            renew,
+            () => secret,
+            () => clock.now,
+        ),
+    }
 }
 const tokens = (access: string, expiresAt: number, session = "s1") => ({
     access,
@@ -20,30 +29,60 @@ describe("sessões", () => {
     test("requisições simultâneas renovam o token uma vez só", async () => {
         const renew = vi.fn(async () => tokens("novo", 10 * MINUTE))
         const { clock, sessions } = store(renew)
-        const id = sessions.create(tokens("velho", 5 * MINUTE))
-        expect(await sessions.accessToken(id)).toBe("velho")
+        const cookie = sessions.create(tokens("velho", 5 * MINUTE))
+        expect(await sessions.accessToken(cookie)).toBe("velho")
 
         clock.now = 4.9 * MINUTE
         const all = await Promise.all(
-            Array.from({ length: 5 }, () => sessions.accessToken(id)),
+            Array.from({ length: 5 }, () => sessions.accessToken(cookie)),
         )
         expect(all).toEqual(Array(5).fill("novo"))
         expect(renew).toHaveBeenCalledTimes(1)
-
-        clock.now = 9.9 * MINUTE
-        await sessions.accessToken(id)
         expect(renew).toHaveBeenLastCalledWith("s1")
+    })
+
+    test("vale em outra instância e depois de um reinício", async () => {
+        const cookie = store(vi.fn()).sessions.create(tokens("a", MINUTE))
+        const renew = vi.fn(async () => tokens("b", 5 * MINUTE))
+        const other = store(renew).sessions
+        expect(other.has(cookie)).toBe(true)
+        expect(
+            await Promise.all([
+                other.accessToken(cookie),
+                other.accessToken(cookie),
+            ]),
+        ).toEqual(["b", "b"])
+        expect(renew).toHaveBeenCalledTimes(1)
+    })
+
+    test("o cookie não mostra a sessão e não pode ser alterado", async () => {
+        const { sessions } = store(vi.fn())
+        const cookie = sessions.create(tokens("a", 5 * MINUTE, "sessao-da-api"))
+        const bytes = Buffer.from(cookie, "base64url")
+        expect(bytes.toString("latin1")).not.toContain("sessao")
+        bytes[bytes.length - 1]! ^= 1
+        const outro = store(vi.fn(), "outro segredo").sessions
+        for (const value of [
+            undefined,
+            "",
+            "abc",
+            "sessao-da-api",
+            bytes.toString("base64url"),
+        ]) {
+            expect(sessions.has(value), String(value)).toBe(false)
+            expect(await sessions.accessToken(value)).toBeUndefined()
+        }
+        expect(outro.has(cookie)).toBe(false)
     })
 
     test("acaba quando a API recusa, mas não quando ela está fora", async () => {
         let failure: Error = new Error("fora do ar")
         const { clock, sessions } = store(() => Promise.reject(failure))
-        const id = sessions.create(tokens("a", MINUTE))
+        const cookie = sessions.create(tokens("a", MINUTE))
         clock.now = MINUTE
-        await expect(sessions.accessToken(id)).rejects.toThrow("fora do ar")
+        await expect(sessions.accessToken(cookie)).rejects.toThrow("fora do ar")
         failure = new SessionEnded()
-        expect(await sessions.accessToken(id)).toBeUndefined()
-        expect(sessions.end(id)).toBeUndefined()
+        expect(await sessions.accessToken(cookie)).toBeUndefined()
     })
 
     test("sair durante uma renovação não devolve o token novo", async () => {
@@ -51,24 +90,19 @@ describe("sessões", () => {
         const { sessions } = store(
             () => new Promise((resolve) => (finish = resolve)),
         )
-        const id = sessions.create(tokens("a", 0))
-        const pending = sessions.accessToken(id)
-        sessions.end(id)
+        const cookie = sessions.create(tokens("a", 0))
+        const pending = sessions.accessToken(cookie)
+        expect(sessions.end(cookie)).toBe("s1")
         finish(tokens("b", MINUTE))
         expect(await pending).toBeUndefined()
     })
 
-    test("vence parada por 1 hora ou depois de 12 horas", async () => {
-        const { clock, sessions } = store(async () => tokens("a", Infinity))
-        const idle = sessions.create(tokens("a", Infinity))
-        const busy = sessions.create(tokens("a", Infinity))
-        for (let n = 1; n <= 14; n++) {
-            clock.now = n * 50 * MINUTE
-            expect(await sessions.accessToken(busy), `${n}`).toBe("a")
-        }
-        expect(await sessions.accessToken(idle)).toBeUndefined()
-        clock.now = 12 * 60 * MINUTE + 1
-        expect(await sessions.accessToken(busy)).toBeUndefined()
+    test("depois de uma mudança na conta, o token é pedido de novo", async () => {
+        const renew = vi.fn(async () => tokens("confirmado", 5 * MINUTE))
+        const { sessions } = store(renew)
+        const cookie = sessions.create(tokens("a", 5 * MINUTE))
+        sessions.refresh(cookie)
+        expect(await sessions.accessToken(cookie)).toBe("confirmado")
     })
 })
 
@@ -110,5 +144,7 @@ test("o repasse não sai da API pública", () => {
 })
 
 test("a configuração aponta todas as variáveis que faltam", () => {
-    expect(() => loadConfig({} as never)).toThrow("WEB_URL, API_URL")
+    expect(() => loadConfig({} as never)).toThrow(
+        "WEB_URL, API_URL, WEB_SESSION_SECRET, API_PROXY_SECRET",
+    )
 })

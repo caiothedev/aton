@@ -13,6 +13,7 @@ const TARGETS: Record<string, [name: string, feminine: boolean]> = {
     site: ["Instalação", true],
     asset: ["Equipamento", false],
     tariff: ["Tarifa", true],
+    invitation: ["Convite", false],
 }
 const VERBS: Record<string, [masculine: string, feminine: string]> = {
     created: ["criado", "criada"],
@@ -23,6 +24,10 @@ const VERBS: Record<string, [masculine: string, feminine: string]> = {
 /** "Equipamento alterado". Uma ação nova aparece como veio, em vez de sumir. */
 export function auditAction({ action, changes }: AuditEvent): string {
     const [target = "", verb = ""] = action.split(".")
+    if (action === "invitation.created") return "Convite enviado"
+    if (action === "invitation.updated") return "Convite reenviado"
+    // Aceitar também apaga o convite, e a inclusão do membro aparece ao lado.
+    if (action === "invitation.deleted") return "Convite encerrado"
     if (target === "alert") return "Alerta reconhecido"
     if (action === "plan.updated")
         return changes.status?.after === "approved"
@@ -46,6 +51,8 @@ const FIELDS: Record<string, string> = {
     asset_id: "Equipamento",
     user_id: "ID da pessoa",
     name: "Nome",
+    email: "E-mail",
+    expires_at: "Vale até",
     role: "Papel",
     type: "Tipo",
     timezone: "Fuso",

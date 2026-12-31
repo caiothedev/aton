@@ -2,6 +2,7 @@ import { execFile } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { once } from "node:events"
 import { setTimeout as sleep } from "node:timers/promises"
+import { rootCertificates } from "node:tls"
 import { inspect, promisify } from "node:util"
 import mqtt, { type MqttClient } from "mqtt"
 import pg from "pg"
@@ -11,7 +12,7 @@ import { runOnce, simulate } from "../../scripts/lib/simulate.mjs"
 import { currentStack } from "../../scripts/lib/stack.mjs"
 
 const run = promisify(execFile)
-const { read: env, target, registryOptions, database } = currentStack()
+const { read: env, metrics, target, registryOptions, database } = currentStack()
 const registry = new DeviceRegistry(registryOptions)
 
 async function compose(...args: string[]): Promise<string> {
@@ -55,6 +56,32 @@ interface DeviceMessage {
     payload: Record<string, number>
 }
 
+const PAYLOADS = {
+    battery: {
+        soc_percent: 78.5,
+        soh_percent: 97.2,
+        voltage_v: 51.2,
+        current_a: 12.4,
+        temperature_c: 29.8,
+        power_kw: 0.635,
+    },
+    grid: {
+        power_kw: 1.2,
+        energy_imported_total_kwh: 10,
+        energy_exported_total_kwh: 5,
+        voltage_v: 220,
+        frequency_hz: 60,
+    },
+    load: { power_kw: 1.2, energy_total_kwh: 10 },
+    solar: {
+        irradiance_w_m2: 500,
+        ambient_temperature_c: 25,
+        module_temperature_c: 40,
+        power_kw: 2,
+        energy_total_kwh: 10,
+    },
+}
+
 function reading(overrides: Partial<DeviceMessage> = {}): DeviceMessage {
     return {
         event_id: randomUUID(),
@@ -63,14 +90,7 @@ function reading(overrides: Partial<DeviceMessage> = {}): DeviceMessage {
         occurred_at: new Date().toISOString(),
         sequence: 1,
         correlation_id: `it-${randomUUID()}`,
-        payload: {
-            soc_percent: 78.5,
-            soh_percent: 97.2,
-            voltage_v: 51.2,
-            current_a: 12.4,
-            temperature_c: 29.8,
-            power_kw: 0.635,
-        },
+        payload: { ...PAYLOADS.battery },
         ...overrides,
     }
 }
@@ -89,7 +109,7 @@ async function connect(
     password?: string,
 ): Promise<MqttClient> {
     const client = await mqtt.connectAsync(
-        `mqtt://127.0.0.1:${env("MQTT_PORT")}`,
+        `mqtts://127.0.0.1:${env("MQTT_PORT")}`,
         { protocolVersion: 5, username, password, reconnectPeriod: 0 },
     )
     // As conexões caem quando o teste reinicia o broker.
@@ -152,11 +172,16 @@ async function drain(
     asset = "battery_001",
     site = "site_001",
 ): Promise<void> {
-    const marker = reading({ correlation_id: MARKER })
+    const kind = asset.split("_")[0] as keyof typeof PAYLOADS
+    const marker = reading({
+        correlation_id: MARKER,
+        event_type: `telemetry.${kind}.reading`,
+        payload: PAYLOADS[kind],
+    })
     await publishAs(deviceOf(organization, asset, site), marker)
     await eventually(
         () =>
-            db.query("SELECT 1 FROM battery_readings WHERE event_id = $1", [
+            db.query(`SELECT 1 FROM ${kind}_readings WHERE event_id = $1`, [
                 marker.event_id,
             ]),
         ({ rowCount }) => rowCount === 1,
@@ -271,6 +296,25 @@ describe.concurrent("fluxo", () => {
         )
     })
 
+    test("uma leitura de um tipo diferente do cadastrado é recusada e vira alerta", async () => {
+        const organization = newOrganization()
+        const device = deviceOf(organization, "solar_001")
+        await publishAs(device, reading())
+        await drain(organization, "solar_001")
+        expect(await storedIds(organization)).toEqual([])
+        expect(await consume("telemetry.rejected")).toMatch(
+            new RegExp(`type_mismatch.*${organization}`),
+        )
+        await eventually(
+            () =>
+                db.query(
+                    "SELECT details FROM alerts WHERE organization_id = $1 AND rule = 'invalid_readings'",
+                    [organization],
+                ),
+            ({ rows }) => rows[0]?.details.reason === "type_mismatch",
+        )
+    })
+
     test("um registro ilegível vai para a DLQ sem travar o consumer", async () => {
         const marker = `lixo-${randomUUID()}`
         await compose(
@@ -295,6 +339,97 @@ describe.concurrent("fluxo", () => {
                 ),
             (output) => /TOTAL-LAG\s+0\b/.test(output),
         )
+    })
+})
+
+describe("conexões cifradas", () => {
+    /** O erro de uma conexão que não pode abrir. */
+    const failure = (attempt: Promise<{ end: () => unknown }>) =>
+        attempt.then(
+            (client) => {
+                client.end()
+                return "conectou"
+            },
+            (error: Error) => String(error),
+        )
+
+    test("o MQTT não atende sem TLS nem com outra autoridade", async () => {
+        const address = `127.0.0.1:${env("MQTT_PORT")}`
+        const options = { reconnectPeriod: 0, connectTimeout: 3_000 }
+        expect(
+            await failure(mqtt.connectAsync(`mqtt://${address}`, options)),
+        ).not.toBe("conectou")
+        // Só as autoridades públicas, que não assinaram este certificado.
+        expect(
+            await failure(
+                mqtt.connectAsync(`mqtts://${address}`, {
+                    ...options,
+                    ca: [...rootCertificates],
+                }),
+            ),
+        ).toMatch(/certificate/)
+    })
+
+    test("o banco recusa uma conexão sem TLS", async () => {
+        const client = new pg.Client({ ...database, ssl: false })
+        await expect(client.connect()).rejects.toThrow(/no encryption/)
+    })
+
+    test("o Redpanda não atende sem TLS", async () => {
+        const plain = compose(
+            ...[
+                "exec",
+                "-T",
+                "-e",
+                "RPK_TLS_ENABLED=false",
+                "-e",
+                "RPK_TLS_CA=",
+            ],
+            ...[
+                "redpanda",
+                "rpk",
+                "topic",
+                "list",
+                "-X",
+                "brokers=redpanda:9092",
+            ],
+            ...["--config", "/dev/null"],
+        )
+        await expect(plain).rejects.toThrow()
+    })
+
+    test("as métricas pedem o token; as verificações, não", async () => {
+        for (const port of [
+            "INGESTION_HTTP_PORT",
+            "PROCESSOR_HTTP_PORT",
+            "API_OPS_PORT",
+        ]) {
+            const base = `http://127.0.0.1:${env(port)}`
+            expect((await fetch(`${base}/metrics`)).status, port).toBe(401)
+            expect((await fetch(`${base}/healthz`)).status, port).toBe(200)
+            expect(await metrics(port), port).toContain("aton_")
+        }
+    })
+
+    test("a chave da API no EMQX só alcança as conexões", async () => {
+        const status = async (path: string) =>
+            (
+                await fetch(
+                    `https://127.0.0.1:${env("EMQX_DASHBOARD_PORT")}/api/v5/${path}`,
+                    {
+                        headers: {
+                            authorization: `Basic ${btoa(`aton-api:${env("EMQX_API_PASSWORD")}`)}`,
+                        },
+                    },
+                )
+            ).status
+        const open = await fetch(
+            `https://127.0.0.1:${env("EMQX_DASHBOARD_PORT")}/api/v5/prometheus/stats`,
+        )
+        expect(open.status).toBe(401)
+        expect(await status("clients")).toBe(200)
+        for (const path of ["authentication", "configs", "listeners"])
+            expect(await status(path), path).toBe(403)
     })
 })
 
@@ -342,7 +477,7 @@ describe("identidade dos equipamentos", () => {
         const credentials = await registry.provision([device])
         for (const clientId of ["ingestion", "telemetry-ingestion"]) {
             const client = await mqtt.connectAsync(
-                `mqtt://127.0.0.1:${env("MQTT_PORT")}`,
+                `mqtts://127.0.0.1:${env("MQTT_PORT")}`,
                 {
                     clientId,
                     username: device,
@@ -565,11 +700,8 @@ describe("recuperação", () => {
 
     test("com o banco parado, o lag aparece na métrica e depois zera", async () => {
         const lag = async () => {
-            const response = await fetch(
-                `http://127.0.0.1:${env("PROCESSOR_HTTP_PORT")}/metrics`,
-            )
             const match = /^aton_processor_consumer_lag (\S+)$/m.exec(
-                await response.text(),
+                await metrics("PROCESSOR_HTTP_PORT"),
             )
             return Number(match?.[1])
         }

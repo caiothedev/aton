@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto"
 import { createServer, type Server } from "node:http"
 import { collectDefaultMetrics, Gauge, Histogram, register } from "prom-client"
 
@@ -20,12 +21,20 @@ export const openStreams = new Gauge({
     help: "Real-time connections open right now.",
 })
 
-/** /healthz, /readyz e /metrics, em uma porta que não é a da API pública. */
+const digest = (value: string) => createHash("sha256").update(value).digest()
+
+/**
+ * /healthz, /readyz e /metrics, em uma porta que não é a da API pública. As métricas
+ * mostram o uso do sistema e pedem `token`; as verificações, que só dizem se ele está no
+ * ar, não.
+ */
 export function operationsServer(
     ready: () => Promise<void>,
     onNotReady: (error: unknown) => void,
+    token: string,
 ): Server {
     collectDefaultMetrics()
+    const expected = digest(`Bearer ${token}`)
     return createServer(async (request, response) => {
         switch (request.url) {
             case "/healthz":
@@ -39,6 +48,16 @@ export function operationsServer(
                 }
                 return response.end()
             case "/metrics":
+                if (
+                    !timingSafeEqual(
+                        digest(request.headers.authorization ?? ""),
+                        expected,
+                    )
+                ) {
+                    response.statusCode = 401
+                    response.setHeader("www-authenticate", "Bearer")
+                    return response.end()
+                }
                 response.setHeader("content-type", register.contentType)
                 return response.end(await register.metrics())
             default:

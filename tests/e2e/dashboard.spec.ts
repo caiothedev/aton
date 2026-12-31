@@ -292,7 +292,7 @@ test.describe("sessão", () => {
         await create()
         await expect(
             page.getByRole("heading", {
-                name: "Você ainda não participa de uma organização",
+                name: "Confirme o seu e-mail",
             }),
         ).toBeVisible()
         await context.clearCookies()
@@ -354,9 +354,11 @@ test("a página inicial apresenta o produto e leva ao painel quem já entrou", a
 
     await callToAction(page, "Entrar").click()
     await submitLogin(page, "ana")
-    await expect(page).toHaveURL(SITE)
+    // Abre a primeira instalação, seja qual for: outros testes também as cadastram.
+    const firstSite = /\/organizations\/org_001\/sites\/\w+$/
+    await expect(page).toHaveURL(firstSite)
     await page.goto("/")
-    await expect(page).toHaveURL(SITE)
+    await expect(page).toHaveURL(firstSite)
     expect(problems).toEqual([])
 })
 

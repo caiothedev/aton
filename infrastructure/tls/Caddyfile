@@ -1,0 +1,17 @@
+# HTTPS do dashboard no ambiente local, com o certificado da autoridade local. O Caddy
+# descarta o X-Forwarded-For de quem acessa e põe o endereço real.
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		# O Compose só publica TCP.
+		protocols h1 h2
+	}
+}
+
+:8443 {
+	tls /tls/server.crt /tls/server.key
+	header -Server
+	reverse_proxy web:3000
+}

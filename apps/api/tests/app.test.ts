@@ -2,10 +2,10 @@ import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose"
 import { beforeAll, describe, expect, test } from "vitest"
-import { Attempts } from "../src/accounts.ts"
 import { buildApp } from "../src/app.ts"
 import { tokenVerifier, type Identity } from "../src/auth.ts"
 import type { ChangeFeed } from "../src/changes.ts"
+import { emails, resend } from "../src/email.ts"
 import { loadConfig } from "../src/config.ts"
 import { checkConfiguration } from "../src/configuration.ts"
 import type { Database } from "../src/database.ts"
@@ -22,6 +22,7 @@ import {
     signingKeys,
     type Accounts,
 } from "../src/identity.ts"
+import { LocalLimit, tooMany, type Limits } from "../src/limits.ts"
 import { differ } from "../src/stream.ts"
 import { checkPeriods } from "../src/tariffs.ts"
 import { checkRange } from "../src/telemetry.ts"
@@ -50,17 +51,42 @@ function token(
         .sign(key)
 }
 
+const PROXY_SECRET = "segredo-do-dashboard"
+
+/** O mesmo que a versão do banco, sem os prazos. */
+function memoryLimits(): Limits {
+    const counts = new Map<string, number>()
+    return {
+        async take(key, limit) {
+            const count = (counts.get(key) ?? 0) + 1
+            counts.set(key, count)
+            if (count > limit) throw tooMany(60)
+        },
+        giveBack: async (key) =>
+            void counts.set(key, (counts.get(key) ?? 1) - 1),
+        forget: async (key) => void counts.delete(key),
+        remember: async (key) => void counts.set(key, 0),
+        knows: async (key) => counts.has(key),
+    }
+}
+
 async function app(
     database: Partial<Database> = {},
     keys?: Parameters<typeof tokenVerifier>[0]["keys"],
     watch: ChangeFeed["watch"] = () => () => {},
     accounts: Partial<Accounts> = {},
     checks: Partial<Checks> = {},
+    requestsPerMinute = 1_000,
 ) {
     const jwk = { ...(await exportJWK(trusted.publicKey)), kid: "k1" }
     return buildApp({
         database: database as Database,
         accounts: accounts as Accounts,
+        limits: memoryLimits(),
+        sendEmail: async () => {},
+        templates: emails("http://localhost:3000"),
+        proxySecret: PROXY_SECRET,
+        requestsPerMinute,
         broker: { disconnect: async () => true },
         changes: { start() {}, watch, close: async () => {} },
         monitor: systemMonitor(checks as Checks),
@@ -97,6 +123,8 @@ describe("autenticação", () => {
             issuer,
             subject: "ana",
             email: "ana@example.com",
+            // O token não diz que foi confirmado.
+            email_verified: false,
             name: "Ana",
             expires_at: expect.any(Number),
         })
@@ -165,23 +193,31 @@ describe("autenticação", () => {
 describe("contas", () => {
     const refused = () =>
         Promise.reject(new ApiError(401, "invalid_credentials", "Não"))
-    const attempt = (email: string, password = "x") => ({
+    const attempt = (email: string, password = "x", from?: string) => ({
         method: "POST" as const,
         url: "/api/auth/sign-in",
         payload: { email, password },
+        ...(from && {
+            headers: {
+                "x-aton-proxy-secret": PROXY_SECRET,
+                "x-aton-client-ip": from,
+            },
+        }),
     })
+    const withPassword: Partial<Accounts> = {
+        signIn: (_, password) =>
+            password === "certa" ? Promise.resolve("s") : refused(),
+    }
 
     test("depois de 10 senhas erradas, nem a certa entra", async () => {
-        const server = await app({}, undefined, undefined, {
-            signIn: (_, password) =>
-                password === "certa" ? Promise.resolve("s") : refused(),
-        })
+        const server = await app({}, undefined, undefined, withPassword)
         for (let n = 0; n < 10; n++)
             expect(
                 (await server.inject(attempt("Ana@example.com"))).statusCode,
             ).toBe(401)
         const blocked = await server.inject(attempt("ana@example.com", "certa"))
         expect(blocked.statusCode).toBe(429)
+        expect(blocked.headers["retry-after"]).toBe("60")
         const other = await server.inject(attempt("bia@example.com", "certa"))
         expect(other.json()).toEqual({ session_token: "s" })
         expect(other.headers["cache-control"]).toBe("no-store")
@@ -197,13 +233,52 @@ describe("contas", () => {
             )
     })
 
-    test("o bloqueio acaba com a janela", () => {
-        let now = 0
-        const attempts = new Attempts(1, () => now)
-        attempts.take("a")
-        expect(() => attempts.take("a")).toThrow("Muitas tentativas")
-        now = 15 * 60_000
-        attempts.take("a")
+    test("quem erra a senha dos outros não tranca a conta deles", async () => {
+        const server = await app({}, undefined, undefined, withPassword)
+        const status = async (...args: Parameters<typeof attempt>) =>
+            (await server.inject(attempt(...args))).statusCode
+        const email = "ana@example.com"
+        expect(await status(email, "certa", "10.0.0.1")).toBe(200)
+        // Vários endereços, cada um dentro do próprio limite, esgotam o da conta.
+        for (let n = 0; n < 100; n++)
+            expect(await status(email, "x", `10.1.0.${n % 20}`)).toBe(401)
+        expect(await status(email, "certa", "10.2.0.1")).toBe(429)
+        // De onde Ana já entrou, ela continua entrando.
+        expect(await status(email, "certa", "10.0.0.1")).toBe(200)
+    })
+
+    test("o endereço informado sem o segredo do dashboard é ignorado", async () => {
+        const server = await app({}, undefined, undefined, withPassword)
+        const forged = (n: number) => ({
+            ...attempt("ana@example.com"),
+            headers: {
+                "x-aton-proxy-secret": "outro",
+                "x-aton-client-ip": `10.0.0.${n}`,
+                "x-forwarded-for": `10.0.0.${n}`,
+            },
+        })
+        for (let n = 0; n < 10; n++) await server.inject(forged(n))
+        expect((await server.inject(forged(11))).statusCode).toBe(429)
+    })
+
+    test("pedir uma senha nova responde igual com e sem conta, até o limite", async () => {
+        const asked: string[] = []
+        const server = await app({}, undefined, undefined, {
+            requestPasswordReset: async (email) => void asked.push(email),
+        })
+        const ask = () =>
+            server.inject({
+                method: "POST",
+                url: "/api/auth/password-reset",
+                payload: { email: "Ninguem@example.com" },
+            })
+        for (let n = 0; n < 5; n++) {
+            const response = await ask()
+            expect(response.statusCode).toBe(202)
+            expect(response.body).toBe("")
+        }
+        expect((await ask()).statusCode).toBe(429)
+        expect(asked).toEqual(Array(5).fill("ninguem@example.com"))
     })
 
     test("pedir um access token ou sair exige a sessão", async () => {
@@ -238,6 +313,122 @@ describe("contas", () => {
         now = 30_000
         expect(await status()).not.toBe(401)
         expect(loads).toBe(2)
+    })
+})
+
+describe("limites de uso", () => {
+    test("passar do limite por minuto recebe 429, sem afetar os outros", async () => {
+        const server = await app(
+            { asUser: async () => ({ items: [], next: null }) as never },
+            undefined,
+            undefined,
+            {},
+            {},
+            3,
+        )
+        const status = async (value: string) =>
+            (
+                await server.inject({
+                    url: "/api/v1/organizations",
+                    headers: bearer(value),
+                })
+            ).statusCode
+        const ana = await token()
+        for (let n = 0; n < 3; n++) expect(await status(ana)).toBe(200)
+        expect(await status(ana)).toBe(429)
+    })
+
+    test("a contagem recomeça depois da janela", () => {
+        let now = 0
+        const limit = new LocalLimit(1, 1_000, () => now)
+        limit.check("a")
+        limit.count("a")
+        limit.check("b")
+        expect(() => limit.check("a")).toThrow("Requisições demais")
+        now = 1_000
+        limit.check("a")
+    })
+})
+
+describe("e-mail", () => {
+    const message = emails("https://aton.test").verification(
+        "ana@example.com",
+        "a+b",
+    )
+
+    /** Servidor que responde com cada status, na ordem, e guarda o que recebeu. */
+    async function provider(statuses: number[]) {
+        const received: { headers: object; body: string }[] = []
+        const server = createServer(async (request, response) => {
+            let body = ""
+            for await (const chunk of request) body += chunk
+            received.push({ headers: request.headers, body })
+            response.statusCode = statuses[received.length - 1] ?? 500
+            response.end("{}")
+        })
+        await new Promise<void>((resolve) =>
+            server.listen(0, "127.0.0.1", resolve),
+        )
+        const { port } = server.address() as AddressInfo
+        const failures: Error[] = []
+        const send = resend({
+            apiKey: "chave",
+            from: "Aton <aton@example.com>",
+            url: `http://127.0.0.1:${port}`,
+            onFailure: (error) => failures.push(error),
+            wait: async () => {},
+        })
+        return { received, failures, send, close: () => server.close() }
+    }
+
+    test("repete uma falha passageira com a mesma chave", async () => {
+        const { received, failures, send, close } = await provider([
+            500, 429, 200,
+        ])
+        await send(message)
+        close()
+        expect(failures).toEqual([])
+        expect(received).toHaveLength(3)
+        const keys = received.map(
+            ({ headers }) => (headers as any)["idempotency-key"],
+        )
+        expect(new Set(keys).size).toBe(1)
+        expect(received[2]!.headers).toMatchObject({
+            authorization: "Bearer chave",
+        })
+        expect(JSON.parse(received[2]!.body)).toMatchObject({
+            from: "Aton <aton@example.com>",
+            to: ["ana@example.com"],
+            subject: "Confirme o seu e-mail no Aton",
+            text: expect.stringContaining(
+                "https://aton.test/auth/verify?token=a%2Bb",
+            ),
+        })
+    })
+
+    test("não repete uma recusa e avisa quem pediu", async () => {
+        const { received, failures, send, close } = await provider([403])
+        await expect(send(message)).rejects.toMatchObject({
+            status: 503,
+            code: "email_unavailable",
+        })
+        close()
+        expect(received).toHaveLength(1)
+        expect(failures).toHaveLength(1)
+    })
+
+    test("nomes de usuários não viram HTML nem cabeçalhos", () => {
+        const { html, subject } = emails("https://aton.test").invitation(
+            "bia@example.com",
+            "t",
+            {
+                organization: "Sol\r\nBcc: x@example.com",
+                inviter: '<img src="x">',
+                role: "Leitor",
+            },
+        )
+        expect(html).not.toContain("<img")
+        expect(subject).not.toMatch(/[\r\n]/)
     })
 })
 
@@ -291,7 +482,7 @@ describe("erros", () => {
 
 test("a configuração aponta todas as variáveis que faltam", () => {
     expect(() => loadConfig({ DATABASE_URL: "x" })).toThrow(
-        "AUTH_DATABASE_URL, AUTH_SECRET",
+        "AUTH_DATABASE_URL, AUTH_SECRET, WEB_URL",
     )
 })
 

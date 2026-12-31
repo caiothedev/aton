@@ -9,7 +9,9 @@ import {
     type JWTVerifyGetKey,
 } from "jose"
 import pg from "pg"
+import type { emails, SendEmail } from "./email.ts"
 import { ApiError } from "./errors.ts"
+import { sharedLimits } from "./limits.ts"
 
 /**
  * Identifica quem emitiu o token e, com o `sub`, a pessoa. É um nome, e não um
@@ -19,6 +21,8 @@ export const ISSUER = "aton"
 export const AUDIENCE = "aton-api"
 
 const HOUR_S = 3_600
+/** Uma sessão parada por mais que isto acaba. */
+const MAX_IDLE = "1 hour"
 const KEYS_RELOAD_MS = 30_000
 /** Número qualquer, que só esta trava usa. */
 const KEY_LOCK = 7_301
@@ -31,12 +35,29 @@ export interface Accounts {
         session: string,
     ): Promise<{ access_token: string; expires_at: string }>
     signOut(session: string): Promise<void>
+    /** Reenvia a confirmação do e-mail desta sessão. */
+    sendVerification(session: string): Promise<void>
+    verifyEmail(token: string): Promise<void>
+    /** Não diz se existe uma conta com este e-mail. */
+    requestPasswordReset(email: string): Promise<void>
+    /** Troca a senha e encerra todas as sessões da conta. */
+    resetPassword(token: string, password: string): Promise<void>
+}
+
+/** Como entregar os tokens que a biblioteca cria. */
+export interface Delivery {
+    verification(email: string, token: string): Promise<void>
+    passwordReset(email: string, token: string): Promise<void>
 }
 
 const times = { createdAt: "created_at", updatedAt: "updated_at" }
 
 /** Separado para os testes compararem com a migração. */
-export const authOptions = (database: pg.Pool, secret: string) =>
+export const authOptions = (
+    database: pg.Pool,
+    secret: string,
+    delivery: Delivery,
+) =>
     ({
         database,
         secret,
@@ -48,8 +69,24 @@ export const authOptions = (database: pg.Pool, secret: string) =>
             enabled: true,
             minPasswordLength: 12,
             maxPasswordLength: 128,
+            resetPasswordTokenExpiresIn: HOUR_S,
+            revokeSessionsOnPasswordReset: true,
+            sendResetPassword: ({ user, token }) =>
+                delivery.passwordReset(user.email, token),
+            // Quem recebeu o link recebe e-mails neste endereço.
+            onPasswordReset: async ({ user }) => {
+                await database.query(
+                    "UPDATE users SET email_verified = true WHERE id = $1",
+                    [user.id],
+                )
+            },
         },
-        // O mesmo prazo da sessão do dashboard, sem prorrogação.
+        emailVerification: {
+            expiresIn: 24 * HOUR_S,
+            sendVerificationEmail: ({ user, token }) =>
+                delivery.verification(user.email, token),
+        },
+        // Sem prorrogação. O dashboard não guarda sessões: o prazo delas é este.
         session: {
             modelName: "sessions",
             expiresIn: 12 * HOUR_S,
@@ -83,6 +120,8 @@ export const authOptions = (database: pg.Pool, secret: string) =>
         verification: {
             modelName: "verifications",
             fields: { ...times, expiresAt: "expires_at" },
+            // Quem ler o banco não consegue usar os links de troca de senha.
+            storeIdentifier: "hashed",
         },
         advanced: { database: { generateId: "uuid" } },
         plugins: [
@@ -96,6 +135,7 @@ export const authOptions = (database: pg.Pool, secret: string) =>
                     expirationTime: "5m",
                     definePayload: ({ user }) => ({
                         email: user.email,
+                        email_verified: user.emailVerified,
                         name: user.name,
                     }),
                 },
@@ -125,6 +165,14 @@ export const authPool = (connectionString: string) =>
         options: "-c search_path=auth",
     })
 
+function invalidLink() {
+    return new ApiError(
+        400,
+        "invalid_link",
+        "Este link não vale mais: venceu ou já foi usado",
+    )
+}
+
 const KNOWN: Record<string, ApiError> = {
     INVALID_EMAIL_OR_PASSWORD: new ApiError(
         401,
@@ -136,6 +184,13 @@ const KNOWN: Record<string, ApiError> = {
         409,
         "email_taken",
         "Já existe uma conta com este e-mail",
+    ),
+    INVALID_TOKEN: invalidLink(),
+    TOKEN_EXPIRED: invalidLink(),
+    EMAIL_ALREADY_VERIFIED: new ApiError(
+        409,
+        "email_verified",
+        "Este e-mail já foi confirmado",
     ),
 }
 const ended = () =>
@@ -159,11 +214,24 @@ function translate(error: unknown): never {
 export function connectIdentity(options: {
     databaseUrl: string
     secret: string
+    sendEmail: SendEmail
+    templates: ReturnType<typeof emails>
     onIdleError: (error: Error) => void
 }) {
     const pool = authPool(options.databaseUrl)
     pool.on("error", options.onIdleError)
-    const auth = betterAuth(authOptions(pool, options.secret))
+    const { sendEmail, templates } = options
+    const auth = betterAuth(
+        authOptions(pool, options.secret, {
+            verification: (email, token) =>
+                sendEmail(templates.verification(email, token)),
+            // Sem esperar: a demora do envio diria que a conta existe. Uma falha já foi
+            // para o log, e a pessoa pode pedir de novo.
+            async passwordReset(email, token) {
+                sendEmail(templates.passwordReset(email, token)).catch(() => {})
+            },
+        }),
+    )
     const bearerOf = (session: string) =>
         new Headers({ authorization: `Bearer ${session}` })
 
@@ -201,9 +269,19 @@ export function connectIdentity(options: {
                 .signUpEmail({ body: { name, email, password } })
                 .catch(translate)
             if (!token) throw new Error("a conta foi criada sem sessão")
+            // A conta já existe: uma falha no envio não pode parecer que não foi criada.
+            accounts.sendVerification(token).catch(() => {})
             return token
         },
         async accessToken(session) {
+            // Cada renovação é um uso. Contar no banco faz o prazo valer em qualquer
+            // instância e depois de um reinício.
+            const { rowCount } = await pool.query(
+                `UPDATE sessions SET updated_at = now()
+                WHERE token = $1 AND updated_at > now() - interval '${MAX_IDLE}'`,
+                [session],
+            )
+            if (rowCount === 0) throw ended()
             await keyReady()
             const { token } = await auth.api
                 .getToken({ headers: bearerOf(session) })
@@ -219,17 +297,49 @@ export function connectIdentity(options: {
                 .signOut({ headers: bearerOf(session) })
                 .catch(translate)
         },
+        async sendVerification(session) {
+            const headers = bearerOf(session)
+            const current = await auth.api
+                .getSession({ headers })
+                .catch(translate)
+            if (!current) throw ended()
+            await auth.api
+                .sendVerificationEmail({
+                    headers,
+                    body: { email: current.user.email },
+                })
+                .catch(translate)
+        },
+        async verifyEmail(token) {
+            await auth.api.verifyEmail({ query: { token } }).catch(translate)
+        },
+        async requestPasswordReset(email) {
+            await auth.api
+                .requestPasswordReset({ body: { email } })
+                .catch(translate)
+        },
+        async resetPassword(token, newPassword) {
+            await auth.api
+                .resetPassword({ body: { token, newPassword } })
+                .catch(translate)
+        },
     }
 
     const sweeper = setInterval(() => {
-        pool.query("DELETE FROM sessions WHERE expires_at < now()").catch(
-            options.onIdleError,
-        )
+        Promise.all([
+            pool.query(
+                `DELETE FROM sessions
+                WHERE expires_at < now() OR updated_at < now() - interval '${MAX_IDLE}'`,
+            ),
+            pool.query("DELETE FROM verifications WHERE expires_at < now()"),
+            pool.query("DELETE FROM rate_limits WHERE expires_at < now()"),
+        ]).catch(options.onIdleError)
     }, HOUR_S * 1000)
     sweeper.unref()
 
     return {
         accounts,
+        limits: sharedLimits(pool, options.secret),
         keys: signingKeys(async () => {
             await keyReady()
             return (await auth.api.getJwks()) as JSONWebKeySet

@@ -1,5 +1,6 @@
 """Process entry point: the planning loop, health checks, logs and metrics."""
 
+import hmac
 import json
 import logging
 import os
@@ -122,15 +123,22 @@ def run(
             backoff = min(backoff * 2, 30.0)
 
 
-def operations_server(address: tuple[str, int], ready: Callable[[], None]) -> ThreadingHTTPServer:
-    """/healthz, /readyz and /metrics, as in the other services."""
+def operations_server(
+    address: tuple[str, int], ready: Callable[[], None], token: str
+) -> ThreadingHTTPServer:
+    """/healthz, /readyz and, with the token, /metrics, as in the other services."""
+    expected = f"Bearer {token}".encode()
 
     class Handler(BaseHTTPRequestHandler):
         timeout = 5
 
         def do_GET(self) -> None:
             status, body, kind = 200, b"", "text/plain"
-            if self.path == "/metrics":
+            if self.path == "/metrics" and not hmac.compare_digest(
+                self.headers.get("Authorization", "").encode(), expected
+            ):
+                status, body = 401, b"unauthorized\n"
+            elif self.path == "/metrics":
                 body, kind = generate_latest(), CONTENT_TYPE_LATEST
             elif self.path == "/readyz":
                 try:
@@ -142,6 +150,8 @@ def operations_server(address: tuple[str, int], ready: Callable[[], None]) -> Th
                 status = 404
             self.send_response(status)
             self.send_header("Content-Type", kind)
+            if status == 401:
+                self.send_header("WWW-Authenticate", "Bearer")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -165,6 +175,9 @@ def main() -> int:
         url = os.environ.get("DATABASE_URL")
         if not url:
             raise ValueError("environment variable DATABASE_URL is required")
+        token = os.environ.get("METRICS_PASSWORD")
+        if not token:
+            raise ValueError("environment variable METRICS_PASSWORD is required")
         scan = seconds("SCAN_INTERVAL_SECONDS", 30)
         every = seconds("PLAN_INTERVAL_SECONDS", 3600)
         retry = seconds("RETRY_INTERVAL_SECONDS", 300)
@@ -179,7 +192,7 @@ def main() -> int:
     stop = threading.Event()
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda *_: stop.set())
-    server = operations_server(("", int(os.environ.get("PORT") or 8080)), ready)
+    server = operations_server(("", int(os.environ.get("PORT") or 8080)), ready, token)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     log.info("planning", extra={"fields": {"plan_interval_seconds": every.total_seconds()}})
     run(url, scan, every, retry, stop)

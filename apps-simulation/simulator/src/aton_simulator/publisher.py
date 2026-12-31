@@ -16,7 +16,15 @@ class Publisher:
     # Messages waiting for the broker's acknowledgement before publish() blocks.
     WINDOW = 100
 
-    def __init__(self, host: str, port: int, username: str, password: str, timeout: float = 30):
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        username: str,
+        password: str,
+        ca_file: str | None = None,
+        timeout: float = 30,
+    ):
         self._timeout = timeout
         self._pending: deque[mqtt.MQTTMessageInfo] = deque()
         self._connected = threading.Event()
@@ -27,6 +35,8 @@ class Publisher:
             protocol=mqtt.MQTTv5,
         )
         self._client.username_pw_set(username, password)
+        # Always encrypted and verified; without ca_file, by the system authorities.
+        self._client.tls_set(ca_certs=ca_file)
         self._client.on_connect = self._on_connect
         self._client.on_publish = self._on_publish
         self._client.connect(host, port)
@@ -89,11 +99,17 @@ class Publisher:
 class Fleet:
     """Connects every device with its own credential, as real devices would."""
 
-    def __init__(self, host: str, port: int, credentials: Mapping[str, str]):
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        credentials: Mapping[str, str],
+        ca_file: str | None = None,
+    ):
         self._publishers: dict[str, Publisher] = {}
         try:
             for username, password in credentials.items():
-                self._publishers[username] = Publisher(host, port, username, password)
+                self._publishers[username] = Publisher(host, port, username, password, ca_file)
         except BaseException:
             self.close()
             raise

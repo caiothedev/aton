@@ -23,6 +23,8 @@
     "devices": "node scripts/devices.mjs",
     "organization:adopt": "node scripts/adopt.mjs",
     "token": "node scripts/token.mjs",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs",
     "dlq:replay": "docker compose run --rm --build dlq-replay",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

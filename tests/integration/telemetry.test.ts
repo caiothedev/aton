@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import pg from "pg"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { currentStack } from "../../scripts/lib/stack.mjs"
-import { battery, device, publish } from "./equipment.js"
+import { battery, device, publish, refreshHourly } from "./equipment.js"
 import { signIn, type Person } from "./people.js"
 
 const { read: env, database } = currentStack()
@@ -32,11 +32,6 @@ async function insertLoad(
             [organization, occurredAt, randomUUID(), power, total],
         )
 }
-
-const refresh = (kind: string) =>
-    db.query(
-        `CALL refresh_continuous_aggregate('${kind}_hourly', now() - INTERVAL '30 days', now() - INTERVAL '1 hour')`,
-    )
 
 const search = (values: Record<string, string>) => new URLSearchParams(values)
 
@@ -129,7 +124,7 @@ describe("histórico", () => {
             [at(25), 1, 3],
             [at(26), 1, 5],
         ])
-        await refresh("load")
+        await refreshHourly(db, "load")
         const read = async (interval: string, from: number, to: number) =>
             (
                 await ana.call(
@@ -195,11 +190,11 @@ describe("histórico", () => {
             `SELECT compress_chunk(chunk, if_not_compressed => true)
             FROM show_chunks('battery_readings', older_than => INTERVAL '8 days') AS chunk`,
         )
-        await refresh("battery")
+        await refreshHourly(db, "battery")
 
         const late = battery(hour + 1000, 60)
         await publish(db, source, first, late, late, battery(hour + 2000, 80))
-        await refresh("battery")
+        await refreshHourly(db, "battery")
         const { body } = await ana.call(
             "GET",
             `${source.path}/aggregates?${search({
@@ -266,6 +261,7 @@ test("a hora em que o período termina entra inteira nos agregados", async () =>
         [at(0.75), 4, 101],
         [at(1.25), 9, 102],
     ])
+    await refreshHourly(db, "load")
     const samples = async (to: string) => {
         const { body } = await ana.call(
             "GET",

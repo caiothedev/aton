@@ -27,9 +27,8 @@ async function forward(
     const upstream = new AbortController()
     const timer = setTimeout(() => upstream.abort(), HEADERS_TIMEOUT_MS)
     try {
-        const token = await sessions.accessToken(
-            request.cookies.get(SESSION_COOKIE)?.value,
-        )
+        const cookie = request.cookies.get(SESSION_COOKIE)?.value
+        const token = await sessions.accessToken(cookie)
         if (!token) return failure(401, "unauthenticated", "Entre novamente")
         const type = request.headers.get("content-type")
         const response = await fetch(
@@ -47,6 +46,9 @@ async function forward(
                 signal: AbortSignal.any([request.signal, upstream.signal]),
             } as RequestInit,
         )
+        // Aceitar confirma o e-mail, e o access token atual ainda diz que não.
+        if (response.ok && path === "/api/v1/invitations/accept")
+            sessions.refresh(cookie)
         const headers = new Headers({
             // Comprimir seguraria os eventos do tempo real.
             "cache-control": "no-store, no-transform",

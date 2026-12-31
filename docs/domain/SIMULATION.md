@@ -61,7 +61,9 @@ Os quatro últimos são falhas do equipamento ou da conexão e aceitam `asset_id
 
 `--live` recalcula a instalação desde o início do cenário, sem enviar o que é mais antigo que `--history-hours` (24 por padrão), e depois segue o relógio. SOC, desgaste e energia acumulada continuam de onde estavam, e o que já tinha sido enviado é reconhecido como reenvio.
 
-Sem `--live`, os cenários começam em 15 de janeiro de 2026. A plataforma apaga leituras com mais de 1 ano, então, a partir de janeiro de 2027, use `--live` ou um `--start` mais recente para que elas permaneçam.
+Sem `--live` nem `--start`, a simulação começa à meia-noite do primeiro dia do mês anterior, no fuso da instalação. A plataforma apaga leituras com mais de 1 ano, então uma data fixa deixaria de funcionar. Repetir no mesmo mês é um reenvio; no mês seguinte, é outra série, em outro período. O `start` do cenário vale só para `--live`, que precisa dele fixo para continuar a mesma série.
+
+Com `--history-hours` maior que uns 27 dias, `--live` pode alcançar o período de uma simulação comum e misturar as duas séries: use outra `--organization`. Com `--hours` maior que isso, informe também um `--start` mais antigo, porque a plataforma recusa leituras do futuro.
 
 Se ficar parada por mais tempo que o histórico pedido, sobra um buraco na série; aumente `--history-hours` para cobri-lo. O recálculo de quase um ano levou 6 segundos, ou 40 em cenários com falhas de equipamento.
 
@@ -69,4 +71,4 @@ Os `events` contam a partir do início do cenário e normalmente já passaram. P
 
 ## Reprodutibilidade
 
-A mesma configuração gera as mesmas mensagens, inclusive os `event_id`. Cada modelo e cada falha tem o próprio gerador aleatório. Aumentar `--hours` continua a simulação anterior em vez de criar outra. Mudar qualquer outro parâmetro gera novos `event_id` e, portanto, novas leituras.
+A mesma configuração, com o mesmo início, gera as mesmas mensagens, inclusive os `event_id`. Cada modelo e cada falha tem o próprio gerador aleatório. Aumentar `--hours` continua a simulação anterior em vez de criar outra. Mudar qualquer outro parâmetro gera novos `event_id` e, portanto, novas leituras.

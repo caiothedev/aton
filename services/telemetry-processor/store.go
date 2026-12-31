@@ -86,6 +86,36 @@ func latest(readings []reading) []telemetry.Event {
 
 type postgresStore struct{ pool *pgxpool.Pool }
 
+const selectAssetTypes = `
+SELECT organization_id || '/' || site_id || '/' || id, type FROM assets
+WHERE (organization_id, site_id, id) IN (SELECT * FROM unnest($1::text[], $2::text[], $3::text[]))`
+
+func (s *postgresStore) assetTypes(ctx context.Context, readings []reading) (map[string]string, error) {
+	ctx, cancel := context.WithTimeout(ctx, attemptTimeout)
+	defer cancel()
+	assets := map[string]telemetry.Event{}
+	for _, r := range readings {
+		assets[r.event.Key()] = r.event
+	}
+	var organizations, sites, ids []string
+	for _, e := range assets {
+		organizations = append(organizations, e.OrganizationID)
+		sites = append(sites, e.SiteID)
+		ids = append(ids, e.AssetID)
+	}
+	rows, err := s.pool.Query(ctx, selectAssetTypes, organizations, sites, ids)
+	if err != nil {
+		return nil, err
+	}
+	types := make(map[string]string, len(assets))
+	var key, assetType string
+	_, err = pgx.ForEachRow(rows, []any{&key, &assetType}, func() error {
+		types[key] = assetType
+		return nil
+	})
+	return types, err
+}
+
 // insert writes all readings and the current state of their assets in one
 // transaction, and returns how many readings were new.
 func (s *postgresStore) insert(ctx context.Context, readings []reading) (int, error) {

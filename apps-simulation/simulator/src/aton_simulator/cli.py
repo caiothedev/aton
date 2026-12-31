@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterable
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from aton_simulator.config import Scenario, load_scenario
 from aton_simulator.message import Message
@@ -42,7 +43,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--scenario", type=Path, default=Path("scenarios/sunny-day.json"))
     parser.add_argument("--seed", type=int, help="override the scenario seed")
     parser.add_argument("--hours", type=float, help="override the simulated duration")
-    parser.add_argument("--start", help='override the start: ISO 8601 with offset, or "now"')
+    parser.add_argument(
+        "--start",
+        help='ISO 8601 with offset, or "now"; '
+        "by default, the first day of the previous month or, with --live, the scenario start",
+    )
     parser.add_argument("--organization", help="override the organization ID")
     parser.add_argument(
         "--speed",
@@ -76,6 +81,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def recent_start(timezone: str, now: datetime) -> datetime:
+    """Local midnight of the first day of the previous month.
+
+    The platform deletes readings older than a year, so a fixed date would expire. This
+    one is always recent, stays the same for a whole month, so repeating a run is still
+    a resend, and is too old to overlap the history that --live usually sends.
+    """
+    this_month = now.astimezone(ZoneInfo(timezone)).replace(
+        day=1, hour=0, minute=0, second=0, microsecond=0
+    )
+    return (this_month - timedelta(days=1)).replace(day=1)
+
+
 def apply_overrides(scenario: Scenario, args: argparse.Namespace) -> Scenario:
     changes: dict[str, object] = {}
     if args.seed is not None:
@@ -90,6 +108,9 @@ def apply_overrides(scenario: Scenario, args: argparse.Namespace) -> Scenario:
         changes["start"] = datetime.now(UTC).replace(microsecond=0)
     elif args.start is not None:
         changes["start"] = datetime.fromisoformat(args.start)
+    elif not args.live:
+        # --live keeps the scenario start: running it again must continue the same series.
+        changes["start"] = recent_start(scenario.site.timezone, datetime.now(UTC))
     return dataclasses.replace(scenario, **changes)  # type: ignore[arg-type]
 
 
@@ -140,9 +161,10 @@ def run(args: argparse.Namespace) -> int:
         provided = json.load(sys.stdin)
         fleet = Fleet(
             os.environ.get("MQTT_HOST", "127.0.0.1"),
-            int(os.environ.get("MQTT_PORT", "1883")),
+            int(os.environ.get("MQTT_PORT", "8883")),
             # Missing credentials fail here, before anything is published.
             {device: provided[device] for device in scenario.devices},
+            ca_file=os.environ.get("MQTT_CA_FILE"),
         )
         with closing(fleet):
             for message in messages:

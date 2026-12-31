@@ -22,10 +22,11 @@ const TOPICS: { id: string; title: string; questions: Question[] }[] = [
             [
                 "Criei a conta e não vejo nenhum dado. O que falta?",
                 <p key="a">
-                    Falta alguém incluir você em uma organização. Entre no Aton,
-                    copie o ID que aparece na tela e envie a um proprietário ou
-                    administrador dela. O painel abre assim que a inclusão for
-                    feita.
+                    Falta uma organização. Entre no Aton, confirme o seu e-mail
+                    e use “Criar organização”. Para participar de uma que já
+                    existe, peça um convite a um proprietário ou administrador
+                    dela. Os dados aparecem quando os equipamentos de uma
+                    instalação começam a publicar.
                 </p>,
             ],
             [
@@ -51,16 +52,19 @@ const TOPICS: { id: string; title: string; questions: Question[] }[] = [
             [
                 "Como incluo outra pessoa?",
                 <p key="a">
-                    Em Organização, use “Incluir membro” com o ID da pessoa e o
-                    papel dela. É preciso ser proprietário ou administrador. Não
-                    há convite por e-mail.
+                    Em Organização, use “Convidar” com o e-mail e o papel dela.
+                    Ela recebe um link, que vale por 7 dias, e o aceita com uma
+                    conta desse mesmo e-mail. É preciso ser proprietário ou
+                    administrador.
                 </p>,
             ],
             [
                 "Posso criar uma organização pelo painel?",
                 <p key="a">
-                    Ainda não. Hoje, uma organização é criada pela API, e quem a
-                    cria se torna o proprietário.
+                    Sim. Depois de confirmar o e-mail, o botão “Criar
+                    organização” aparece ao entrar. Para criar outra, ele fica
+                    na página Organização. Quem cria se torna o proprietário, e
+                    o identificador escolhido não muda depois.
                 </p>,
             ],
         ],
@@ -72,23 +76,31 @@ const TOPICS: { id: string; title: string; questions: Question[] }[] = [
             [
                 "Esqueci a minha senha. Como recupero?",
                 <p key="a">
-                    Ainda não há recuperação nem troca de senha. Guarde a sua em
-                    um gerenciador de senhas e, se perder o acesso, use o
-                    contato no fim desta página.
+                    Na tela de entrada, use “Esqueci a senha”. O link para criar
+                    outra chega por e-mail e vale por 1 hora. A troca encerra as
+                    sessões abertas em todos os aparelhos.
+                </p>,
+            ],
+            [
+                "Não recebi o e-mail. O que faço?",
+                <p key="a">
+                    Confira o spam e se o endereço está certo. Depois, peça
+                    outro na mesma tela. São até 5 a cada 15 minutos.
                 </p>,
             ],
             [
                 "Por que o Aton pediu para eu entrar de novo?",
                 <p key="a">
                     A sessão termina depois de 1 hora sem uso ou de 12 horas ao
-                    todo. Ela também termina quando o painel é reiniciado.
+                    todo. Ela também termina quando a senha é trocada.
                 </p>,
             ],
             [
                 "Aparece “Muitas tentativas”. O que faço?",
                 <p key="a">
-                    Depois de 10 senhas erradas, a conta fica bloqueada por até
-                    15 minutos. Espere e tente de novo.
+                    Depois de 10 senhas erradas, a entrada fica bloqueada por
+                    até 15 minutos no lugar de onde vieram. Espere ou crie uma
+                    nova senha.
                 </p>,
             ],
             [

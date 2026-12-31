@@ -25,6 +25,18 @@ export async function device(asset: string) {
     }
 }
 
+/**
+ * Atualiza os agregados por hora. Leituras de um período já materializado só aparecem
+ * neles depois disto, e quem materializa pode ser outro teste ou a rotina do banco.
+ */
+export const refreshHourly = (
+    db: pg.Pool,
+    kind: "battery" | "load" | "solar",
+) =>
+    db.query(
+        `CALL refresh_continuous_aggregate('${kind}_hourly', now() - INTERVAL '30 days', now() - INTERVAL '1 hour')`,
+    )
+
 export const battery = (occurredAt: number, soc: number) => ({
     event_id: randomUUID(),
     event_type: "telemetry.battery.reading",
@@ -46,7 +58,7 @@ async function connect(username: string, password?: string) {
     for (;;) {
         try {
             return await mqtt.connectAsync(
-                `mqtt://127.0.0.1:${env("MQTT_PORT")}`,
+                `mqtts://127.0.0.1:${env("MQTT_PORT")}`,
                 { protocolVersion: 5, username, password, reconnectPeriod: 0 },
             )
         } catch (error) {

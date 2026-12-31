@@ -23,6 +23,8 @@ export default async function LoginPage(props: {
                     <Link href={withReturn("/auth/sign-up", returnTo)}>
                         Criar conta
                     </Link>
+                    <br />
+                    <Link href="/auth/forgot">Esqueci a senha</Link>
                 </>
             }
         >

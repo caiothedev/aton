@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import pg from "pg"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { tokenVerifier } from "../../apps/api/src/auth.ts"
+import { emails } from "../../apps/api/src/email.ts"
 import {
     AUDIENCE,
     connectIdentity,
@@ -41,11 +42,14 @@ test("os primeiros logins simultâneos usam uma chave só, entre instâncias", a
     const url = new URL(`postgres://${database.host}:${database.port}/${name}`)
     url.username = database.user
     url.password = database.password
+    url.searchParams.set("sslmode", "verify-full")
     const secret = randomBytes(24).toString("hex")
     const instances = [0, 1].map(() => {
         const identity = connectIdentity({
             databaseUrl: url.href,
             secret,
+            sendEmail: async () => {},
+            templates: emails("http://localhost:3000"),
             onIdleError: () => {},
         })
         const { keys } = identity

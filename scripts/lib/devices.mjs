@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { setTimeout as sleep } from "node:timers/promises"
 
 const USERNAME = /^[a-z0-9][a-z0-9_-]{0,63}(\/[a-z0-9][a-z0-9_-]{0,63}){2}$/
 
@@ -182,14 +183,24 @@ export class DeviceRegistry {
      * @returns {Promise<{ status: number, body: any }>}
      */
     async #request(method, path, body, tolerated = []) {
-        const response = await fetch(this.#api + path, {
-            method,
-            headers: {
-                authorization: `Bearer ${await this.#token()}`,
-                ...(body && { "content-type": "application/json" }),
-            },
-            body: body && JSON.stringify(body),
-        })
+        const send = async () =>
+            fetch(this.#api + path, {
+                method,
+                headers: {
+                    authorization: `Bearer ${await this.#token()}`,
+                    ...(body && { "content-type": "application/json" }),
+                },
+                body: body && JSON.stringify(body),
+            })
+        let response = await send()
+        // Um cadastro grande passa do limite de requisições por minuto.
+        while (response.status === 429) {
+            await response.body?.cancel()
+            await sleep(
+                1_000 * Number(response.headers.get("retry-after") ?? 1),
+            )
+            response = await send()
+        }
         const text = await response.text()
         if (!response.ok && !tolerated.includes(response.status))
             throw new Error(

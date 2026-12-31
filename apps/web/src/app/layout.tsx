@@ -4,6 +4,7 @@ import { connection } from "next/server"
 import type { ReactNode } from "react"
 import Header from "@/_components/layout/Header"
 import { config } from "@/_server/config.ts"
+import { sessionId, sessions } from "@/_server/session.ts"
 import "./globals.css"
 
 const inter = Inter({
@@ -66,11 +67,16 @@ export const viewport: Viewport = {
     themeColor: "#ffffff",
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({
+    children,
+}: {
+    children: ReactNode
+}) {
+    const signedIn = sessions.has(await sessionId())
     return (
         <html lang="pt-BR" className={inter.variable}>
             <body className="flex flex-col">
-                <Header />
+                <Header signedIn={signedIn} />
                 {children}
             </body>
         </html>

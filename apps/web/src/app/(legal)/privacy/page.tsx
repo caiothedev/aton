@@ -119,6 +119,11 @@ const SECTIONS: Section[] = [
                     </li>
                 </ul>
                 <p>
+                    Os e-mails de confirmação, senha e convite são entregues
+                    pela <strong>Resend</strong>, que recebe o endereço de
+                    destino e o texto da mensagem.
+                </p>
+                <p>
                     O responsável pelo Aton pode acessar os dados quando for
                     necessário para operar o serviço ou cumprir a lei.
                 </p>
@@ -132,10 +137,9 @@ const SECTIONS: Section[] = [
             <Prose>
                 <p>
                     O Aton usa um único cookie, <strong>aton_session</strong>,
-                    que mantém você na conta. Ele guarda só um identificador
-                    aleatório, não pode ser lido por scripts da página e vale
-                    por até 12 horas. Não há cookies de publicidade nem de
-                    análise de uso.
+                    que mantém você na conta. Ele guarda só um código cifrado,
+                    não pode ser lido por scripts da página e vale por até 12
+                    horas. Não há cookies de publicidade nem de análise de uso.
                 </p>
             </Prose>
         ),
@@ -148,6 +152,10 @@ const SECTIONS: Section[] = [
                 <ul>
                     <li>
                         <strong>Sessão:</strong> até 12 horas.
+                    </li>
+                    <li>
+                        <strong>Convites:</strong> o e-mail de quem foi
+                        convidado fica até o convite ser aceito ou cancelado.
                     </li>
                     <li>
                         <strong>Leituras detalhadas:</strong> 365 dias. Os
@@ -176,9 +184,8 @@ const SECTIONS: Section[] = [
                     cada equipamento usa a própria credencial.
                 </p>
                 <p>
-                    Ainda não há confirmação de e-mail nem segundo fator de
-                    autenticação. Use uma senha longa que você não usa em outro
-                    lugar.
+                    Ainda não há segundo fator de autenticação. Use uma senha
+                    longa que você não usa em outro lugar.
                 </p>
             </Prose>
         ),

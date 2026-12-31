@@ -6,6 +6,14 @@ import { sessionId, sessions } from "./session.ts"
 
 export type EntranceSearch = Promise<{ return_to?: string | string[] }>
 
+export type LinkSearch = Promise<{ token?: string | string[] }>
+
+/** Token de um link enviado por e-mail. Vazio se faltar; a API o recusa. */
+export async function linkToken(search: LinkSearch): Promise<string> {
+    const { token } = await search
+    return typeof token === "string" ? token : ""
+}
+
 /** Prepara uma página de entrada e devolve para onde ir depois dela. */
 export async function entrance(path: string, search: EntranceSearch) {
     // Antes da configuração: marca a página como dinâmica, e o build não a executa.

@@ -1,5 +1,7 @@
 # ADR-015: Sessão do dashboard no servidor
 
+> O [ADR-021](ADR-021-shared-sessions-and-limits.md) mudou onde as sessões ficam: não é mais a memória do dashboard.
+
 ## Contexto
 
 O dashboard entra pelas contas da própria API ([ADR-017](ADR-017-own-accounts.md)) e usa a API com um access token de 5 minutos. Um token ao alcance do JavaScript pode ser levado por qualquer script injetado na página.

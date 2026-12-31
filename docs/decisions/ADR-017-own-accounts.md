@@ -1,5 +1,7 @@
 # ADR-017: Contas próprias com a Better Auth
 
+> O [ADR-019](ADR-019-transactional-email.md) acrescentou a confirmação de e-mail e a recuperação de senha, e o [ADR-021](ADR-021-shared-sessions-and-limits.md), os limites compartilhados. As rotas são hoje oito.
+
 ## Contexto
 
 Queremos as contas dentro do Aton.

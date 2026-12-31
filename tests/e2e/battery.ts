@@ -25,7 +25,7 @@ export async function report(
     password = new DeviceRegistry(registryOptions).read()[username],
 ) {
     const client = await mqtt.connectAsync(
-        `mqtt://127.0.0.1:${read("MQTT_PORT")}`,
+        `mqtts://127.0.0.1:${read("MQTT_PORT")}`,
         {
             protocolVersion: 5,
             username,

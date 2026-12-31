@@ -4,6 +4,22 @@ import { menuLink, overviewReady, signIn, SITE } from "./people.js"
 const skeleton = (page: Page) =>
     page.getByRole("status", { name: "Carregando" })
 
+/**
+ * Espera o prefetch completo de uma página: é ele que traz o skeleton. Sem ele, o Next
+ * só mostra algo quando a navegação responde. Chame antes de o link aparecer.
+ */
+async function prefetched(page: Page, path: string) {
+    const response = await page.waitForResponse((response) => {
+        const headers = response.request().headers()
+        return (
+            new URL(response.url()).pathname === path &&
+            Boolean(headers["next-router-prefetch"]) &&
+            !headers["next-router-segment-prefetch"]
+        )
+    })
+    await response.finished()
+}
+
 /** Segura as respostas de navegação até `release`, sem segurar o prefetch. */
 async function hold(page: Page) {
     let release = () => {}
@@ -17,9 +33,11 @@ async function hold(page: Page) {
 }
 
 test("abrir uma página mostra um skeleton, sem texto", async ({ page }) => {
+    const ready = prefetched(page, `${SITE}/solar`)
     await signIn(page)
     await overviewReady(page)
     const link = await menuLink(page, "Geração solar")
+    await ready
     const release = await hold(page)
     await link.click()
     await expect(skeleton(page)).toBeVisible()

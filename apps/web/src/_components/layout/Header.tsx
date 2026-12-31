@@ -12,7 +12,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useRef, type PointerEvent } from "react"
 import Logo from "@/_components/ui/Logo"
-import { buttonClass } from "@/_components/ui/common/Button.tsx"
+import { buttonClass, type Variant } from "@/_components/ui/common/Button.tsx"
 
 interface Item {
     href: string
@@ -36,8 +36,29 @@ const PLATFORM: Item[] = [
     },
 ]
 
-export default function Header() {
+interface AccountLink {
+    href: string
+    label: string
+    variant: Variant
+}
+
+/** Links de conta para a página aberta. */
+function accountLinks(pathname: string, signedIn: boolean): AccountLink[] {
+    // Quando a sessão acaba no meio do uso, o login abre sem recarregar o cabeçalho.
+    const entering = pathname === "/auth/login" || pathname === "/auth/sign-up"
+    if (!signedIn || entering)
+        return [
+            { href: "/auth/sign-up", label: "Criar conta", variant: "primary" },
+            { href: "/auth/login", label: "Entrar", variant: "secondary" },
+        ]
+    // O painel já tem a conta e a saída.
+    if (pathname === "/" || pathname.startsWith("/organizations/")) return []
+    return [{ href: "/", label: "Abrir painel", variant: "primary" }]
+}
+
+export default function Header({ signedIn }: { signedIn: boolean }) {
     const pathname = usePathname()
+    const account = accountLinks(pathname, signedIn)
 
     return (
         <header className="flex h-(--header-height) w-full items-center justify-center border-b border-border bg-bg px-4 md:sticky md:top-0 md:z-1 md:px-6 lg:px-8">
@@ -66,20 +87,17 @@ export default function Header() {
                     </nav>
                 </div>
                 <div className="flex gap-2 whitespace-nowrap max-md:hidden">
-                    <Link
-                        href="/auth/sign-up"
-                        className={buttonClass("primary")}
-                    >
-                        Criar conta
-                    </Link>
-                    <Link
-                        href="/auth/login"
-                        className={buttonClass("secondary")}
-                    >
-                        Entrar
-                    </Link>
+                    {account.map(({ href, label, variant }) => (
+                        <Link
+                            key={href}
+                            href={href}
+                            className={buttonClass(variant)}
+                        >
+                            {label}
+                        </Link>
+                    ))}
                 </div>
-                <MobileMenu pathname={pathname} />
+                <MobileMenu pathname={pathname} account={account} />
             </div>
         </header>
     )
@@ -112,7 +130,8 @@ function MenuLink(props: {
     )
 }
 
-function MobileMenu({ pathname }: { pathname: string }) {
+function MobileMenu(props: { pathname: string; account: AccountLink[] }) {
+    const { pathname, account } = props
     const menu = useRef<HTMLDivElement>(null)
     const close = () => menu.current?.hidePopover()
     return (
@@ -156,22 +175,20 @@ function MobileMenu({ pathname }: { pathname: string }) {
                         ))}
                     </ul>
                 </nav>
-                <div className="mt-2 grid gap-2 border-t border-border px-2 pt-4 pb-2">
-                    <Link
-                        href="/auth/sign-up"
-                        onClick={close}
-                        className={buttonClass("primary")}
-                    >
-                        Criar conta
-                    </Link>
-                    <Link
-                        href="/auth/login"
-                        onClick={close}
-                        className={buttonClass("secondary")}
-                    >
-                        Entrar
-                    </Link>
-                </div>
+                {account.length > 0 && (
+                    <div className="mt-2 grid gap-2 border-t border-border px-2 pt-4 pb-2">
+                        {account.map(({ href, label, variant }) => (
+                            <Link
+                                key={href}
+                                href={href}
+                                onClick={close}
+                                className={buttonClass(variant)}
+                            >
+                                {label}
+                            </Link>
+                        ))}
+                    </div>
+                )}
             </div>
         </div>
     )

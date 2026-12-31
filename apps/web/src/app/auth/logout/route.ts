@@ -8,10 +8,10 @@ export async function POST(request: NextRequest) {
     const { webUrl } = config()
     if (!isSameOrigin(request, webUrl))
         return new NextResponse(null, { status: 403 })
-    const tokens = sessions.end(request.cookies.get(SESSION_COOKIE)?.value)
-    if (tokens)
+    const session = sessions.end(request.cookies.get(SESSION_COOKIE)?.value)
+    if (session)
         try {
-            await signOut(tokens.session)
+            await signOut(session)
         } catch (error) {
             // A sessão daqui já acabou; a da API vence sozinha.
             console.error("sign out unavailable", error)

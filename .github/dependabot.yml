@@ -1,0 +1,38 @@
+version: 2
+
+# As atualizações de segurança chegam assim que saem; as outras, agrupadas, uma vez por mês.
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      npm: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: gomod
+    directories: [/services, /packages/contracts]
+    schedule: { interval: monthly }
+    groups:
+      go: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: uv
+    directories: [/services/energy-planner, /apps-simulation/simulator]
+    schedule: { interval: monthly }
+    groups:
+      python: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: cargo
+    directory: /apps/desktop
+    schedule: { interval: monthly }
+    groups:
+      rust: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: docker
+    directories:
+      - /apps/api
+      - /apps/web
+      - /services
+      - /services/energy-planner
+      - /apps-simulation/simulator
+    schedule: { interval: monthly }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: monthly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

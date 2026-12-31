@@ -50,16 +50,20 @@ func main() {
 }
 
 func run(ctx context.Context, log *slog.Logger, apply, fromStart bool) error {
-	brokers, err := platform.RequiredEnv("KAFKA_BROKERS")
-	if err != nil {
+	brokers, errBrokers := platform.RequiredEnv("KAFKA_BROKERS")
+	tlsConfig, errTLS := platform.TLSConfig()
+	if err := errors.Join(errBrokers, errTLS); err != nil {
 		return err
 	}
 	schema, err := contracts.Compile(contracts.TelemetryEventV1)
 	if err != nil {
 		return fmt.Errorf("compile contract: %w", err)
 	}
-	seeds := kgo.SeedBrokers(strings.Split(brokers, ",")...)
-	client, err := kgo.NewClient(seeds)
+	connection := []kgo.Opt{
+		kgo.SeedBrokers(strings.Split(brokers, ",")...),
+		kgo.DialTLSConfig(tlsConfig),
+	}
+	client, err := kgo.NewClient(connection...)
 	if err != nil {
 		return err
 	}
@@ -72,9 +76,9 @@ func run(ctx context.Context, log *slog.Logger, apply, fromStart bool) error {
 	}
 	replayed, invalid := 0, 0
 	if len(from) > 0 {
-		consumer, err := kgo.NewClient(seeds, kgo.ConsumePartitions(map[string]map[int32]kgo.Offset{
+		consumer, err := kgo.NewClient(append(connection, kgo.ConsumePartitions(map[string]map[int32]kgo.Offset{
 			telemetry.TopicDeadLetter: from,
-		}))
+		}))...)
 		if err != nil {
 			return err
 		}

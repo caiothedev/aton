@@ -23,15 +23,14 @@ const rates = options.rates.split(",").map(Number)
 const seconds = Number(options.seconds)
 const maxLag = Number(options["max-lag"])
 
-const { read: env, registryOptions, database } = currentStack()
+const { read: env, metrics, registryOptions, database } = currentStack()
 const docker = promisify(execFile)
 const db = new pg.Pool(database)
 
 type Metrics = Map<string, number>
 
 async function scrape(port: string): Promise<Metrics> {
-    const response = await fetch(`http://127.0.0.1:${env(port)}/metrics`)
-    const lines = (await response.text()).split("\n")
+    const lines = (await metrics(port)).split("\n")
     return new Map(
         lines
             .filter((line) => line.startsWith("aton_"))
@@ -109,7 +108,7 @@ async function connectAll(): Promise<Device[]> {
     const worker = async () => {
         for (let name = pending.pop(); name; name = pending.pop()) {
             const client = await mqtt.connectAsync(
-                `mqtt://127.0.0.1:${env("MQTT_PORT")}`,
+                `mqtts://127.0.0.1:${env("MQTT_PORT")}`,
                 {
                     protocolVersion: 5,
                     username: name,

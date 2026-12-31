@@ -19,6 +19,28 @@ mqtt {
     session_expiry_interval = 2h
 }
 
+# Só com TLS. Os limites valem para o que cada conexão envia: acima deles o broker para de
+# ler e o equipamento espera, sem perder mensagens. A folga atende quem ficou sem rede e
+# manda o acumulado.
+listeners.ssl.default {
+    bind = 8883
+    max_conn_rate = "200/s"
+    messages_rate = "100/s"
+    messages_burst = "5000/10m"
+    bytes_rate = "1MB/s"
+    ssl_options {
+        cacertfile = "/tls/ca.crt"
+        certfile = "/tls/server.crt"
+        keyfile = "/tls/server.key"
+        # O equipamento se identifica pela senha.
+        verify = verify_none
+        versions = ["tlsv1.3", "tlsv1.2"]
+    }
+}
+listeners.tcp.default.enable = false
+listeners.ws.default.enable = false
+listeners.wss.default.enable = false
+
 # O EMQX encerra a sessão que passa destes limites e descarta a fila dela. O padrão
 # (32MB) não comporta max_mqueue_len: uma rajada de 20 mil mensagens já derrubava
 # a sessão da ingestão.
@@ -47,6 +69,12 @@ authentication = [
         server = "timescaledb:5432"
         database = aton
         username = aton_emqx
+        ssl {
+            enable = true
+            cacertfile = "/tls/ca.crt"
+            verify = verify_peer
+            server_name_indication = "timescaledb"
+        }
         # A senha vem de EMQX_AUTHENTICATION__2__PASSWORD, no Compose.
         query = "SELECT password_hash, salt FROM device_credentials WHERE username = ${username} AND revoked_at IS NULL LIMIT 1"
         password_hash_algorithm {name = sha256, salt_position = suffix}
@@ -61,8 +89,18 @@ authorization {
     ]
 }
 
-# Chave com que a API derruba a conexão de quem perdeu a credencial.
+# Chave com que a API derruba a conexão de quem perdeu a credencial. Só alcança as conexões.
 api_key.bootstrap_file = "/opt/emqx/etc/aton-api-keys"
 
+# Sem isto, as métricas do broker não pediriam senha.
+prometheus.enable_basic_auth = true
+
 # Painel e API de administração. Esta versão não os abre sem um listener explícito. O Compose publica só em 127.0.0.1.
-dashboard.listeners.http.bind = 18083
+dashboard.listeners.https {
+    bind = 18083
+    ssl_options {
+        cacertfile = "/tls/ca.crt"
+        certfile = "/tls/server.crt"
+        keyfile = "/tls/server.key"
+    }
+}

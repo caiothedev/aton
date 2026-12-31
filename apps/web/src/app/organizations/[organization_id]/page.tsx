@@ -1,6 +1,8 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Notice } from "@/_components/layout/Notice"
+import { NewSite } from "@/_components/ui/forms/OrganizationForms.tsx"
+import { canManage } from "@/_lib/organization/roles.ts"
 import { api } from "@/_server/api.ts"
 
 export default async function OrganizationPage(props: {
@@ -9,6 +11,20 @@ export default async function OrganizationPage(props: {
     const { organization_id } = await props.params
     const [first] = await api.sites(organization_id)
     if (first) redirect(`/organizations/${organization_id}/sites/${first.id}`)
+
+    const organization = await api.organization(organization_id)
+    if (canManage(organization.role))
+        return (
+            <Notice
+                title="Nenhuma instalação cadastrada"
+                action={<NewSite organization={organization} />}
+            >
+                <p>
+                    Cadastre a primeira instalação de {organization.name}.
+                    Depois, inclua os equipamentos dela.
+                </p>
+            </Notice>
+        )
 
     return (
         <Notice
@@ -19,11 +35,7 @@ export default async function OrganizationPage(props: {
                 </Link>
             }
         >
-            <p>
-                Proprietários e administradores cadastram instalações. No
-                ambiente local, <code>npm run simulate</code> cria uma com
-                equipamentos simulados.
-            </p>
+            <p>Peça a um proprietário ou administrador para cadastrar uma.</p>
         </Notice>
     )
 }

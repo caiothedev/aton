@@ -55,7 +55,7 @@ for (const [name, path, title] of pages)
 
 test("a ajuda abre as respostas pelo teclado", async ({ page }) => {
     await page.goto("/help")
-    const answer = page.getByText("Falta alguém incluir você")
+    const answer = page.getByText("Falta uma organização")
     await expect(answer).toBeHidden()
     await page
         .locator("summary")

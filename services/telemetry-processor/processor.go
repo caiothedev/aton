@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand/v2"
+	"slices"
 	"strconv"
 	"time"
 
@@ -29,6 +30,10 @@ var (
 	deadLettered = promauto.NewCounter(prometheus.CounterOpts{
 		Name: "aton_processor_events_dead_letter_total",
 		Help: "Events sent to the dead letter topic.",
+	})
+	mismatched = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "aton_processor_events_type_mismatch_total",
+		Help: "Events refused because the asset is registered with another type.",
 	})
 	retries = promauto.NewCounterVec(prometheus.CounterOpts{
 		Name: "aton_processor_retries_total",
@@ -58,17 +63,29 @@ type reading struct {
 
 type store interface {
 	insert(ctx context.Context, readings []reading) (inserted int, err error)
+	// assetTypes returns the registered type by event key. Unknown assets are absent.
+	assetTypes(ctx context.Context, readings []reading) (map[string]string, error)
+}
+
+// Which assets may send each type of reading.
+var senders = map[string][]string{
+	telemetry.TypeBattery: {"BATTERY_SYSTEM"},
+	telemetry.TypeGrid:    {"GRID_CONNECTION", "SMART_METER"},
+	telemetry.TypeLoad:    {"ENERGY_LOAD"},
+	telemetry.TypeSolar:   {"SOLAR_ARRAY", "SOLAR_INVERTER"},
 }
 
 type processor struct {
-	schema     *jsonschema.Schema
-	store      store
-	deadLetter func(ctx context.Context, record *kgo.Record) error
-	log        *slog.Logger
-	backoff    func(attempt int) time.Duration
+	schema *jsonschema.Schema
+	store  store
+	// divert publishes to the topics of what was not stored.
+	divert  func(ctx context.Context, record *kgo.Record) error
+	log     *slog.Logger
+	now     func() time.Time
+	backoff func(attempt int) time.Duration
 }
 
-// process returns nil once every record is either stored or in the dead letter
+// process returns nil once every record is stored, rejected or in the dead letter
 // topic. Only then may the caller commit the offsets.
 func (p *processor) process(ctx context.Context, records []*kgo.Record) error {
 	readings := make([]reading, 0, len(records))
@@ -82,11 +99,12 @@ func (p *processor) process(ctx context.Context, records []*kgo.Record) error {
 		}
 		readings = append(readings, r)
 	}
-	if len(readings) == 0 {
-		return nil
+	readings, err := p.refuseMismatches(ctx, readings)
+	if err != nil || len(readings) == 0 {
+		return err
 	}
 
-	err := p.write(ctx, readings)
+	err = p.write(ctx, readings)
 	if !isDataError(err) {
 		return err
 	}
@@ -101,6 +119,58 @@ func (p *processor) process(ctx context.Context, records []*kgo.Record) error {
 			return err
 		}
 	}
+	return nil
+}
+
+// refuseMismatches rejects readings of a type the asset does not produce, as from a
+// device registered with the wrong type, and returns the others. A reading of an
+// unknown asset stays: the device could only connect because it was registered.
+func (p *processor) refuseMismatches(ctx context.Context, readings []reading) ([]reading, error) {
+	if len(readings) == 0 {
+		return nil, nil
+	}
+	var types map[string]string
+	err := p.retry(ctx, "asset_types", func() (err error) {
+		types, err = p.store.assetTypes(ctx, readings)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	accepted := make([]reading, 0, len(readings))
+	for _, r := range readings {
+		registered, known := types[r.event.Key()]
+		if !known || slices.Contains(senders[r.event.EventType], registered) {
+			accepted = append(accepted, r)
+			continue
+		}
+		if err := p.reject(ctx, r, registered); err != nil {
+			return nil, err
+		}
+	}
+	return accepted, nil
+}
+
+// reject publishes the event as the ingestion does with an invalid message, which
+// also makes the alert monitor warn about the asset.
+func (p *processor) reject(ctx context.Context, r reading, registered string) error {
+	value, err := json.Marshal(telemetry.Rejection{
+		RejectedAt: p.now().UTC(),
+		Reason:     "type_mismatch",
+		Detail:     fmt.Sprintf("%s from an asset registered as %s", r.event.EventType, registered),
+		Topic:      r.event.Source.Topic,
+		Payload:    r.record.Value,
+	})
+	if err != nil {
+		return err
+	}
+	rejection := &kgo.Record{Topic: telemetry.TopicRejected, Key: []byte(r.event.Source.Topic), Value: value}
+	if err := p.retry(ctx, "reject", func() error { return p.divert(ctx, rejection) }); err != nil {
+		return err
+	}
+	mismatched.Inc()
+	p.log.Warn("event rejected", "reason", "type_mismatch",
+		"event_id", r.event.EventID, "asset", r.event.Key(), "event_type", r.event.EventType, "registered_as", registered)
 	return nil
 }
 
@@ -167,7 +237,7 @@ func (p *processor) discard(ctx context.Context, record *kgo.Record, cause error
 			{Key: "original_offset", Value: []byte(strconv.FormatInt(record.Offset, 10))},
 		},
 	}
-	err := p.retry(ctx, "dead_letter", func() error { return p.deadLetter(ctx, dead) })
+	err := p.retry(ctx, "dead_letter", func() error { return p.divert(ctx, dead) })
 	if err != nil {
 		return err
 	}

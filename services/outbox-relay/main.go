@@ -62,7 +62,8 @@ func run(log *slog.Logger) error {
 
 	brokers, errBrokers := platform.RequiredEnv("KAFKA_BROKERS")
 	databaseURL, errDatabase := platform.RequiredEnv("DATABASE_URL")
-	if err := errors.Join(errBrokers, errDatabase); err != nil {
+	tlsConfig, errTLS := platform.TLSConfig()
+	if err := errors.Join(errBrokers, errDatabase, errTLS); err != nil {
 		return err
 	}
 	pool, err := pgxpool.New(ctx, databaseURL)
@@ -72,6 +73,7 @@ func run(log *slog.Logger) error {
 	defer pool.Close()
 	stream, err := kgo.NewClient(
 		kgo.SeedBrokers(strings.Split(brokers, ",")...),
+		kgo.DialTLSConfig(tlsConfig),
 		kgo.ClientID("outbox-relay"),
 	)
 	if err != nil {

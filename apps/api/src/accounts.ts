@@ -2,57 +2,49 @@ import type { FastifyInstance, FastifyRequest } from "fastify"
 import { Type, type Static } from "typebox"
 import { ApiError } from "./errors.ts"
 import type { Accounts } from "./identity.ts"
+import type { Limits } from "./limits.ts"
 
-const WINDOW_MS = 15 * 60_000
-const FAILURES_PER_ACCOUNT = 10
-/** Por endereço de rede. O dashboard conta como um só. */
-const NEW_ACCOUNTS = 60
+const QUARTER_HOUR_S = 15 * 60
+const DAY_S = 24 * 3_600
 
-/** Conta tentativas em uma janela de tempo, na memória deste processo. */
-export class Attempts {
-    #entries = new Map<string, { count: number; until: number }>()
-    #limit: number
-    #now: () => number
-
-    constructor(limit: number, now: () => number = Date.now) {
-        this.#limit = limit
-        this.#now = now
-    }
-
-    /** Conta antes de tentar, para tentativas simultâneas não passarem do limite. */
-    take(key: string) {
-        const now = this.#now()
-        for (const [other, { until }] of this.#entries)
-            if (until <= now) this.#entries.delete(other)
-        const entry = this.#entries.get(key) ?? {
-            count: 0,
-            until: now + WINDOW_MS,
-        }
-        if (entry.count >= this.#limit)
-            throw new ApiError(
-                429,
-                "too_many_attempts",
-                "Muitas tentativas; espere 15 minutos e tente de novo",
-            )
-        entry.count++
-        this.#entries.set(key, entry)
-    }
-
-    forget(key: string) {
-        this.#entries.delete(key)
-    }
-
-    /** Desfaz uma tentativa que não chegou a ser avaliada. */
-    giveBack(key: string) {
-        const entry = this.#entries.get(key)
-        if (entry) entry.count--
-    }
-}
+/** Senhas erradas por conta, de um mesmo endereço. */
+const FAILURES = 10
+/** De um mesmo endereço, somando todas as contas que ele tentou. */
+const FAILURES_PER_ADDRESS = 100
+/**
+ * Por conta, somando os endereços: contém um ataque distribuído. Não vale para um endereço
+ * de onde a pessoa já entrou; senão, bastaria saber o e-mail dela para trancá-la do lado
+ * de fora.
+ */
+const FAILURES_PER_ACCOUNT = 100
+const KNOWN_ADDRESS_S = 30 * DAY_S
+const NEW_ACCOUNTS = 20
+/** Tokens inválidos enviados por um endereço. */
+const LINKS = 30
+/** E-mails que alguém recebe sem ter pedido. */
+const EMAILS_PER_ACCOUNT = 5
+const EMAILS_PER_ADDRESS = 30
 
 const Credentials = Type.Object(
     {
         email: Type.String({ minLength: 3, maxLength: 254 }),
         password: Type.String({ minLength: 1, maxLength: 128 }),
+    },
+    { additionalProperties: false },
+)
+const Address = Type.Object(
+    { email: Type.String({ format: "email", maxLength: 254 }) },
+    { additionalProperties: false },
+)
+const LinkToken = Type.String({ minLength: 1, maxLength: 2_048 })
+const Verification = Type.Object(
+    { token: LinkToken },
+    { additionalProperties: false },
+)
+const NewPassword = Type.Object(
+    {
+        token: LinkToken,
+        password: Type.String({ minLength: 12, maxLength: 128 }),
     },
     { additionalProperties: false },
 )
@@ -78,10 +70,16 @@ function sessionOf({ headers }: FastifyRequest): string {
  */
 export async function accountRoutes(
     app: FastifyInstance,
-    { accounts }: { accounts: Accounts },
+    {
+        accounts,
+        limits,
+        clientIp,
+    }: {
+        accounts: Accounts
+        limits: Limits
+        clientIp: (request: FastifyRequest) => string
+    },
 ) {
-    const failures = new Attempts(FAILURES_PER_ACCOUNT)
-    const created = new Attempts(NEW_ACCOUNTS)
     app.addHook("onRequest", async (_, reply) => {
         reply.header("cache-control", "no-store")
     })
@@ -89,26 +87,46 @@ export async function accountRoutes(
     app.post<{ Body: Static<typeof Credentials> }>(
         "/sign-in",
         { schema: { hide: true, body: Credentials } },
-        async ({ body }) => {
+        async (request) => {
+            const { body } = request
             const email = body.email.trim().toLowerCase()
-            failures.take(email)
+            const ip = clientIp(request)
+            const known = `known:${email}:${ip}`
+            const attempts: [key: string, limit: number][] = [
+                [`login:${email}:${ip}`, FAILURES],
+                [`login-address:${ip}`, FAILURES_PER_ADDRESS],
+            ]
+            if (!(await limits.knows(known)))
+                attempts.push([`login-account:${email}`, FAILURES_PER_ACCOUNT])
+            for (const [key, limit] of attempts)
+                await limits.take(key, limit, QUARTER_HOUR_S)
+            const giveBack = () =>
+                Promise.all(attempts.map(([key]) => limits.giveBack(key)))
+            let session: string
             try {
-                const session = await accounts.signIn(email, body.password)
-                failures.forget(email)
-                return { session_token: session }
+                session = await accounts.signIn(email, body.password)
             } catch (error) {
                 // Só a senha errada conta; o banco fora do ar, não.
                 if (!(error instanceof ApiError) || error.status !== 401)
-                    failures.giveBack(email)
+                    await giveBack().catch(() => {})
                 throw error
             }
+            await giveBack()
+            await limits.forget(`login:${email}:${ip}`)
+            await limits.remember(known, KNOWN_ADDRESS_S)
+            return { session_token: session }
         },
     )
     app.post<{ Body: Static<typeof NewAccount> }>(
         "/sign-up",
         { schema: { hide: true, body: NewAccount } },
-        async ({ body, ip }, reply) => {
-            created.take(ip)
+        async (request, reply) => {
+            const { body } = request
+            await limits.take(
+                `sign-up:${clientIp(request)}`,
+                NEW_ACCOUNTS,
+                QUARTER_HOUR_S,
+            )
             const session = await accounts.signUp(
                 body.name.trim(),
                 body.email.toLowerCase(),
@@ -125,6 +143,67 @@ export async function accountRoutes(
         { schema: { hide: true } },
         async (request, reply) => {
             await accounts.signOut(sessionOf(request))
+            return reply.status(204).send()
+        },
+    )
+    app.post(
+        "/verification",
+        { schema: { hide: true } },
+        async (request, reply) => {
+            const session = sessionOf(request)
+            await limits.take(
+                `verification:${session}`,
+                EMAILS_PER_ACCOUNT,
+                QUARTER_HOUR_S,
+            )
+            await accounts.sendVerification(session)
+            return reply.status(204).send()
+        },
+    )
+    app.post<{ Body: Static<typeof Verification> }>(
+        "/verify-email",
+        { schema: { hide: true, body: Verification } },
+        async (request, reply) => {
+            await limits.take(
+                `link:${clientIp(request)}`,
+                LINKS,
+                QUARTER_HOUR_S,
+            )
+            await accounts.verifyEmail(request.body.token)
+            return reply.status(204).send()
+        },
+    )
+    app.post<{ Body: Static<typeof Address> }>(
+        "/password-reset",
+        { schema: { hide: true, body: Address } },
+        async (request, reply) => {
+            const email = request.body.email.toLowerCase()
+            // Iguais para um e-mail sem conta: o limite também não diz se ela existe.
+            await limits.take(
+                `reset-address:${clientIp(request)}`,
+                EMAILS_PER_ADDRESS,
+                QUARTER_HOUR_S,
+            )
+            await limits.take(
+                `reset:${email}`,
+                EMAILS_PER_ACCOUNT,
+                QUARTER_HOUR_S,
+            )
+            await accounts.requestPasswordReset(email)
+            return reply.status(202).send()
+        },
+    )
+    app.post<{ Body: Static<typeof NewPassword> }>(
+        "/new-password",
+        { schema: { hide: true, body: NewPassword } },
+        async (request, reply) => {
+            await limits.take(
+                `link:${clientIp(request)}`,
+                LINKS,
+                QUARTER_HOUR_S,
+            )
+            const { token, password } = request.body
+            await accounts.resetPassword(token, password)
             return reply.status(204).send()
         },
     )

@@ -42,7 +42,8 @@ func run(log *slog.Logger) error {
 	username, errUser := platform.RequiredEnv("MQTT_USERNAME")
 	password, errPassword := platform.RequiredEnv("MQTT_PASSWORD")
 	brokers, errBrokers := platform.RequiredEnv("KAFKA_BROKERS")
-	if err := errors.Join(errURL, errUser, errPassword, errBrokers); err != nil {
+	tlsConfig, errTLS := platform.TLSConfig()
+	if err := errors.Join(errURL, errUser, errPassword, errBrokers, errTLS); err != nil {
 		return err
 	}
 
@@ -53,6 +54,7 @@ func run(log *slog.Logger) error {
 
 	stream, err := kgo.NewClient(
 		kgo.SeedBrokers(strings.Split(brokers, ",")...),
+		kgo.DialTLSConfig(tlsConfig),
 		kgo.ClientID("telemetry-ingestion"),
 		kgo.ProducerLinger(5*time.Millisecond),
 	)
@@ -83,6 +85,7 @@ func run(log *slog.Logger) error {
 		SetCleanSession(false).
 		SetUsername(username).
 		SetPassword(password).
+		SetTLSConfig(tlsConfig).
 		SetAutoAckDisabled(true).
 		SetConnectRetry(true).
 		SetConnectRetryInterval(2 * time.Second).

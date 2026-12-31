@@ -1,7 +1,7 @@
 import dataclasses
 import json
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -10,7 +10,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
-from aton_simulator.cli import follow_clock, main
+from aton_simulator.cli import apply_overrides, build_parser, follow_clock, main, recent_start
 from aton_simulator.config import Scenario, load_scenario, parse_scenario
 from aton_simulator.message import Message
 from aton_simulator.models import BatteryModel, balance, solar_power_kw
@@ -172,6 +172,29 @@ def test_options_that_would_send_useless_data_are_refused(
     with pytest.raises(SystemExit) as refusal:
         main()
     assert refusal.value.code == 2
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        ("2026-12-29T12:00:00+00:00", "2026-11-01T00:00:00-03:00"),
+        ("2027-01-15T12:00:00+00:00", "2026-12-01T00:00:00-03:00"),
+        # Still February in São Paulo.
+        ("2027-03-01T02:00:00+00:00", "2027-01-01T00:00:00-03:00"),
+    ],
+)
+def test_default_start_is_the_first_day_of_the_previous_month(now: str, expected: str) -> None:
+    start = recent_start("America/Sao_Paulo", datetime.fromisoformat(now))
+    assert start.isoformat() == expected
+
+
+def test_only_live_keeps_the_scenario_start(sunny: Scenario) -> None:
+    def start(*arguments: str) -> datetime:
+        return apply_overrides(sunny, build_parser().parse_args(arguments)).start
+
+    assert timedelta(days=27) < datetime.now(UTC) - start() < timedelta(days=63)
+    assert start("--live") == sunny.start
+    assert start("--start", "2026-05-01T00:00:00Z") == datetime(2026, 5, 1, tzinfo=UTC)
 
 
 def test_seed_changes_data_and_ids(sunny: Scenario) -> None:

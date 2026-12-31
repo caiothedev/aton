@@ -39,6 +39,10 @@ export const Me = Type.Object({
     id: UserId,
     name: Type.Union([Type.String(), Type.Null()]),
     email: Type.Union([Type.String(), Type.Null()]),
+    email_verified: Type.Boolean({
+        description:
+            "Sem confirmar o e-mail, não se cria organização nem se convida",
+    }),
 })
 export type Me = Static<typeof Me>
 
@@ -76,6 +80,47 @@ export const OrganizationList = Type.Object({
     next,
 })
 export const MemberList = Type.Object({ items: Type.Array(Member), next })
+
+export const Invitation = Type.Object({
+    id: Type.String({ format: "uuid" }),
+    organization_id: Identifier,
+    email: Type.String(),
+    role: Role,
+    created_at: Instant,
+    expires_at: Instant,
+    expired: Type.Boolean(),
+})
+export type Invitation = Static<typeof Invitation>
+export const InvitationList = Type.Object({
+    items: Type.Array(Invitation),
+    next,
+})
+export const NewInvitation = Type.Object(
+    { email: Type.String({ format: "email", maxLength: 254 }), role: Role },
+    strict,
+)
+export const InvitationPath = Type.Object({
+    organization_id: Identifier,
+    invitation_id: Type.String({ format: "uuid" }),
+})
+export const InvitationPage = Type.Object(
+    { limit, after: Type.Optional(Type.String({ format: "uuid" })) },
+    strict,
+)
+export const InvitationToken = Type.Object(
+    { token: Type.String({ minLength: 1, maxLength: 128 }) },
+    strict,
+)
+/** O que quem recebeu o convite vê antes de aceitar. */
+export const InvitationPreview = Type.Object({
+    organization_id: Identifier,
+    organization_name: Type.String(),
+    email: Type.String(),
+    role: Role,
+    expires_at: Instant,
+})
+export type InvitationPreview = Static<typeof InvitationPreview>
+export const AcceptedInvitation = Type.Object({ organization_id: Identifier })
 
 const Failure = Type.Object({
     error: Type.Object({

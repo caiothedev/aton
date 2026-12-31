@@ -34,5 +34,5 @@ derrubam, o que também denuncia uma credencial copiada.
 
 ## Riscos
 
-Sem TLS, a senha trafega aberta, o que só é aceitável em `127.0.0.1`. A ACL depende
+A senha trafega cifrada desde o [ADR-020](ADR-020-internal-tls.md). A ACL depende
 de o usuário não conter curingas; o cadastro valida o formato.
